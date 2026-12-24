@@ -2,7 +2,24 @@
 
 归序是一款本地优先的个人文件与事务工作流应用。2.0 希望让用户在应用运行时安装、更新和切换模块，同时保留对文件操作的审查、确认和回滚能力。
 
-**项目状态**　已完成旧版静态审计和 2.0 总体设计初稿，尚无可运行版本。旧版代码和使用说明见 [Orderly](https://github.com/xinge233/Orderly)。
+**项目状态**　P0 Windows 技术原型已可运行。桌面工作台通过 MCP stdio 查询独立的示例日程服务，支持运行时切换版本、拒绝不兼容包、卸载和重载。旧版见 [Orderly](https://github.com/xinge233/Orderly)。
+
+![归序 2.0 日程工作台的 WebView2 实测截图](docs/p0/workbench.png)
+
+## 运行 P0
+
+如已有 Windows x64 便携包，将整个目录解压到可写位置，双击 `Orderly.exe`。需要 WebView2 Runtime。程序仅展示虚构的只读日程，不连接真实账户或云端模型。
+
+从源码构建需 Windows x64、PowerShell 7.4+、.NET 10 SDK、Node.js 24 和 pnpm 11。在仓库根目录执行以下命令。
+
+```powershell
+pwsh -File scripts/Build.ps1 -Portable -Test
+.\artifacts\Orderly-P0\Orderly.exe
+```
+
+选择「模块管理 → 切换至 v2.0」，返回「我的日程」可看到新增的晚间复盘。测试不兼容版本后，原进程应继续提供服务。在「运行记录」查看本次启动的操作与耗时。
+
+纯前端开发可在 `apps/workbench` 下执行 `pnpm install --frozen-lockfile` 和 `pnpm dev`。浏览器使用模拟数据，原生工作台使用真实 MCP 子进程。[查看实测证据、复测方法与范围限制](docs/p0/README.md)。
 
 ## 架构设计
 
@@ -21,11 +38,11 @@
 | 前后端分离 | 宿主和各模块都明确划分界面与后端的职责。双方通过版本化接口和示例数据并行开发、独立测试。 |
 | 外观与布局 | 支持切换主题包，探索将布局和界面扩展点（插槽）也做成可替换的插件。 |
 
-## 建议先验证的场景
+## P0 验证场景
 
 旧版的 [ModuleRefreshService](https://github.com/xinge233/Orderly/blob/dc3d04e38b2eb40d318235530b9baa05df91269d/app/host/src/main/java/com/orderly/host/modulecontrol/ModuleRefreshService.java) 已能追加构建好的新模块。已加载模块的源码或 JAR 发生变化时，宿主会返回 `RESTART_REQUIRED`。
 
-第一个原型可以用一个只读工具验证从发现到替换的完整流程。
+原型通过只读工具 `calendar_agenda` 验证从发现到替换的流程。
 
 1. 启动归序后接入一个 MCP 服务。界面能列出工具，调用后能显示结果。
 2. 保持宿主进程运行，替换模块版本。正在执行的调用正常完成，后续调用返回新版结果。

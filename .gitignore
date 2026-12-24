@@ -16,6 +16,10 @@ target/
 coverage/
 .venv/
 __pycache__/
+bin/
+obj/
+.pnpm-store/
+artifacts/
 
 # Operating system metadata
 .DS_Store

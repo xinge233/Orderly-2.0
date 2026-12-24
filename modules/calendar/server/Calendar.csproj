@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <DefineConstants Condition="'$(Edition)' == '2'">$(DefineConstants);EDITION_TWO</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.Core" Version="2.5.0" />
+    <Compile Include="../contracts/Agenda.cs" />
+  </ItemGroup>
+</Project>
