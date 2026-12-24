@@ -20,6 +20,8 @@ bin/
 obj/
 .pnpm-store/
 artifacts/
+/.dev/
+/output/
 
 # Operating system metadata
 .DS_Store
