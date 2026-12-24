@@ -1,0 +1,18 @@
+PASS invalid arguments, time, mismatched echo and stale generation rejected
+PASS 2025-11-25 discovery, list, query, invalid date
+PASS 2026-07-28 discovery, list, query, invalid date
+PASS missing executable preserved current route
+PASS rejected incompatible candidate; same worker still serving
+PASS concurrent old and new reads
+round=10 handles=360 threads=20 privateMiB=23.8
+round=20 handles=380 threads=20 privateMiB=25.8
+round=30 handles=335 threads=20 privateMiB=29.2
+round=40 handles=355 threads=20 privateMiB=28.1
+round=50 handles=375 threads=20 privateMiB=25.9
+round=60 handles=395 threads=20 privateMiB=31.3
+round=70 handles=415 threads=19 privateMiB=31.2
+round=80 handles=344 threads=19 privateMiB=25.1
+round=90 handles=368 threads=20 privateMiB=23.8
+round=100 handles=385 threads=19 privateMiB=23.1
+PASS swaps=100 medianMs=306.4 p95Ms=354.7 maxMs=390.2 unload=ok
+PASS load/unload cycles=100

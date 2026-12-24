@@ -41,3 +41,15 @@ main/
 ## 层次关系
 
 前端通过受控桥请求框架服务。后端决定权限，注册工具、监督进程并记录结果。模块后端按 MCP 接收业务调用，模块界面只拿授权上下文。主题根据绑定渲染。框架不引用业务类型，模块不引用框架私有类，模块之间不共享内部代码或私有数据。部署形态与依赖方向不同，宿主可以在运行时发现模块而无需在编译时认识它。
+
+## P0.5 实际入口
+
+| 边界 | 当前实现 |
+| --- | --- |
+| 桌面 | [窗口与桥](../../framework/desktop/Program.cs)从可信部署目录读取可选的 builtin.json。没有清单时运行空工作台 |
+| 框架后端 | [清单校验](../../framework/backend/plugins/ModuleDefinition.cs)、[代次和排空](../../framework/backend/plugins/ModuleRuntime.cs)、[进程和 MCP](../../framework/backend/mcp/ToolWorker.cs) |
+| 框架前端 | [工作台](../../framework/frontend/src/App.vue)、[内部桥](../../framework/contracts/internal/desktop.ts)、[公开绑定](../../framework/contracts/public/view.ts) |
+| 日程 | [声明](../../modules/calendar/module.json)、[服务](../../modules/calendar/backend/Program.cs)、[状态和请求](../../modules/calendar/frontend/calendar.ts)、[完整默认视图](../../modules/calendar/themes/default/Agenda.vue) |
+| 外观 | [全局默认样式](../../themes/global/default/styles.css)提供公共变量和外壳样式。日程内部结构和局部样式一起放在模块默认主题中 |
+
+根目录的 package.json、锁文件与 Vite 配置供两套前端构建复用。Vite 依照包管理器约定在根目录使用 node_modules 链接。本阶段宿主轻量集成一个只读样例，尚未建立多模块目录、安装器或主题选择器。

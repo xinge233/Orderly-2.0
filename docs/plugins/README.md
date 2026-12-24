@@ -9,3 +9,5 @@
 [两级主题](../architecture/appearance.md) · [能力边界](../api/README.md) · [生命周期](../architecture/03-runtime.md)
 
 未来生成器使用模板、公开契约和少量相关示例。脚手架产生待审查候选，不能凭提示词获得执行权。模块专属提示词放模块 ai 目录，框架通用提示词归后端模型层，编程代理开发规范归 AGENTS.md。
+
+[最小清单与视图片段](../../templates/README.md) · [可运行的内置模块](../../modules/calendar/module.json) · [独立构建](../development/README.md)

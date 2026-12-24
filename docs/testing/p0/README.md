@@ -1,5 +1,7 @@
 # P0 验证记录
 
+> 历史基线。以下路径与命令均针对 [f743292](https://github.com/xinge233/Orderly-2.0/tree/f7432922d9c8301d3a1167877cb74476f5c16add)。当前命令见[项目首页](../../../README.md)。
+
 2026-12-24 · Windows 11 家庭版 x64 · Ryzen 7 H 255，16 逻辑处理器，约 31 GiB 可用物理内存上限。测试环境为 .NET SDK 10.0.405、Windows Desktop 10.0.16、WebView2 159.0.4402.78、MCP C# SDK 2.5.0、Node.js 24.21.0、pnpm 11.25.0。
 
 **结论**　建议继续验证 C# 宿主与 TypeScript 界面。只读日程场景已跑通两版 MCP、在途调用排空和新版本失败保旧。下一阶段仍需把当前日程专用路径抽象为通用工具注册、策略与路由，再接第三方服务。
@@ -20,11 +22,11 @@ pwsh -File scripts/Measure-Idle.ps1
 
 | 验证 | 实际结果 | 证据 |
 | --- | --- | --- |
-| MCP stdio | 独立 JSON-RPC 探针分别走 2025-11-25 握手与 2026-07-28 发现。均完成工具枚举、查询、无效日期拒绝及关闭 | [探针](../../tests/Probe/Program.cs) · [原始输出](interop.txt) |
+| MCP stdio | 独立 JSON-RPC 探针分别走 2025-11-25 握手与 2026-07-28 发现。均完成工具枚举、查询、无效日期拒绝及关闭 | [探针](https://github.com/xinge233/Orderly-2.0/blob/f7432922d9c8301d3a1167877cb74476f5c16add/tests/Probe/Program.cs) · [原始输出](interop.txt) |
 | 替换失败 | v2 程序缺失或候选工具名错误均保留当前路由及进程，原查询仍成功 | [原始输出](interop.txt) |
-| 并发 | 故意将 v1 读取延迟 1.4 秒，v2 在旧请求结束前已返回五条日程，随后旧调用正常收到原版本结果 | [运行时](../../core/Runtime/CalendarRuntime.cs) |
+| 并发 | 故意将 v1 读取延迟 1.4 秒，v2 在旧请求结束前已返回五条日程，随后旧调用正常收到原版本结果 | [运行时](https://github.com/xinge233/Orderly-2.0/blob/f7432922d9c8301d3a1167877cb74476f5c16add/core/Runtime/CalendarRuntime.cs) |
 | 压力 | 100 次切换，耗时中位数 304.3 ms、P95 377.1 ms，含服务预检、旧进程退出和新查询。另做 100 次加载与卸载，逐次核验目标 PID 已退出 | [原始输出](interop.txt) |
-| 桌面操作 | 日期导航、切换 v2、拦截不兼容包、卸载、重载及四条/五条内容切换全部通过，另对解压后的便携包复测通过 | [自动操作](../../apps/desktop/Diagnostics.cs) · [实测截图](workbench.png) |
+| 桌面操作 | 日期导航、切换 v2、拦截不兼容包、卸载、重载及四条/五条内容切换全部通过，另对解压后的便携包复测通过 | [自动操作](https://github.com/xinge233/Orderly-2.0/blob/f7432922d9c8301d3a1167877cb74476f5c16add/apps/desktop/Diagnostics.cs) · [实测截图](workbench.png) |
 | 复用配置启动 30 次 | 中位数 1,049.5 ms，P95 1,101 ms | [原始样本](warm.json) |
 | 新配置启动 30 次 | 中位数 1,133.5 ms，P95 1,191 ms | [原始样本](fresh.json) |
 | 最终构建空闲采样 | 约 63 秒后私有工作集 117.77 MiB，再过 60 秒为 116.68 MiB，区间 CPU 约占全机 0.018% | [进程明细](idle.json) |
