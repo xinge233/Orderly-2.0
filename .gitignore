@@ -1,0 +1,22 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+
+# Local application state
+.orderly-data/
+*.log
+
+# Development tools and build output
+.codex/
+.idea/
+node_modules/
+dist/
+target/
+coverage/
+.venv/
+__pycache__/
+
+# Operating system metadata
+.DS_Store
+Thumbs.db
