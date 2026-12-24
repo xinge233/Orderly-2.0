@@ -1,0 +1,43 @@
+# 仓库与部署结构
+
+七个主要开发目录。下图是职责规划。小功能先用单文件，有真实代码和独立职责时再建子目录。工程配置留在其工具要求的位置。
+
+```text
+main/
+  framework/
+    backend/       API、执行、插件监管、MCP、AI、外观匹配、权限、存储、事件、通知、历史
+    frontend/      工作台、上下文、视图、公共组件、导航、状态、挂载、预览
+    desktop/       WPF 窗口、WebView2 消息桥、原生确认、托盘、快捷键、悬浮入口
+    contracts/     public 对扩展开放，internal 用于框架内部通信
+  modules/<id>/
+    module.json    标识、版本、入口、工具、权限和兼容性
+    backend/       MCP 工具、业务模型、服务、存储与补偿
+    frontend/      数据请求、状态、操作和可供主题使用的绑定
+    contracts/     工具、事件、设置、视图和样例
+    themes/default/  默认视图、布局、组件、样式、动效、素材
+    ai/            可选专属提示词、规则及样例
+    resources/     非主题业务资源
+    tests/         模块独立验证
+  themes/
+    global/<id>/                   全局主题
+    modules/<moduleId>/<themeId>/  额外模块主题
+  templates/       模块与主题脚手架、最小示例
+  tests/           架构、MCP、热替换、契约、桌面、权限和性能等跨工程测试
+  scripts/         构建、启动、验证、维护与发布
+  docs/            需求、设计、决策、开发、接口、路线和证据
+  .github/         持续集成
+  .dev/            工具、依赖、编译中间产物、测试、日志、开发数据
+  output/          app 当前开发产物，release 可分发包
+```
+
+仓库根的 AGENTS.md 概括边界并导航，README 面向使用者。框架、模块和主题目录只补充各自规则。构建归序与启动归序提供两个快捷入口。无独立 sdk、layouts、motions、presets 工程。模块自测在本模块内，跨工程验证在根 tests。
+
+## 开发和运行数据
+
+构建工具放 .dev/tools，NuGet 等缓存放 .dev/dependencies，编译输出放 .dev/build，临时文件、日志与测试环境按用途分开。允许包管理器所需的依赖链接。常规清理仅针对可再生产物，禁止借清理缓存删除模块源码、用户配置和恢复记录。
+
+正式安装目标为当前用户本地应用数据目录 Orderly2，按 config、data、modules、themes、ai、snapshots、history、cache、logs、temp、webview 和 staging 分开。配置只留凭据引用。用户安装包和组合记忆独立于内置包，版本目录不可原地覆盖。文件回收按授权目录与磁盘卷管理。开发与测试均使用独立目录。
+
+## 层次关系
+
+前端通过受控桥请求框架服务。后端决定权限，注册工具、监督进程并记录结果。模块后端按 MCP 接收业务调用，模块界面只拿授权上下文。主题根据绑定渲染。框架不引用业务类型，模块不引用框架私有类，模块之间不共享内部代码或私有数据。部署形态与依赖方向不同，宿主可以在运行时发现模块而无需在编译时认识它。

@@ -21,6 +21,10 @@ pwsh -File scripts/Build.ps1 -Portable -Test
 
 纯前端开发可在 `apps/workbench` 下执行 `pnpm install --frozen-lockfile` 和 `pnpm dev`。浏览器使用模拟数据，原生工作台使用真实 MCP 子进程。[查看实测证据、复测方法与范围限制](docs/p0/README.md)。
 
+## 项目手册
+
+[文档索引](docs/README.md) · [需求](docs/product/README.md) · [进度与验收](docs/roadmap/README.md) · [决策](docs/decisions/README.md)
+
 ## 架构设计
 
 - [总体方案、技术栈比较与实施顺序](docs/architecture/README.md)
@@ -36,7 +40,7 @@ pwsh -File scripts/Build.ps1 -Portable -Test
 | 模块通信 | 将 AI 动作与查询统一为模型上下文协议（MCP）工具。优先接入外部服务，并按授权向其他客户端开放选定工具。 |
 | 热加载 | 新增模块无需重启宿主。进一步支持在线替换和卸载，更新失败时保留可用的旧版本。 |
 | 前后端分离 | 宿主和各模块都明确划分界面与后端的职责。双方通过版本化接口和示例数据并行开发、独立测试。 |
-| 外观与布局 | 支持切换主题包，探索将布局和界面扩展点（插槽）也做成可替换的插件。 |
+| 外观与布局 | 支持切换主题包，布局、插槽和动效随主题包交付。模块视图独立适配，支持自动联动与组合记忆。 |
 
 ## P0 验证场景
 
