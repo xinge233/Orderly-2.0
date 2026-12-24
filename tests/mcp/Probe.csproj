@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../modules/calendar/contracts/Agenda.cs" />
+    <Compile Include="../hot-reload/CalendarFixture.cs" />
+    <ProjectReference Include="../../framework/backend/Runtime.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,66 @@
+*{box-sizing:border-box}
+:root{font:14px "Segoe UI","Microsoft YaHei UI",sans-serif;color:#252636;--accent:#5545ce;--wash:#eeeefe;--muted:#727787;--line:#e8e9f0;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button,.row,header,.brand,.bottom,.heading,h3,label,[role=alert]{display:flex;align-items:center;gap:10px}
+button{justify-content:center;transition:background-color .15s;border-radius:9px}
+button:disabled{cursor:default;opacity:.64}
+button:not(:disabled):hover{background-color:#f1f1fa}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{flex:none;stroke-width:1.8}
+.layout{display:grid;grid-template-columns:190px minmax(0,1fr);height:100vh;overflow:hidden}
+aside{background:#f6f7fb;border-right:1px solid var(--line);padding:27px 15px 23px;display:flex;flex-direction:column}
+.brand{padding-left:10px;gap:9px}
+.brand b{font-size:21px;letter-spacing:1px}
+.brand span,.sample,.count,.tag{font-size:12px;border-radius:6px;padding:3px 8px}
+.brand span{font-weight:600;background:#e9e9f3;color:#65657d;padding:2px 6px}
+.caption{margin:40px 0 13px 13px;color:#848897;font-size:12px}
+nav button{width:100%;justify-content:flex-start;gap:13px;padding:12px 14px;color:#565c70;margin-bottom:6px}
+nav .active,nav .active:hover:not(:disabled){background:#e7e6fd;color:#4c3ac6;font-weight:600}
+.bottom{margin-top:auto;border-top:1px solid #e5e6ee;padding:20px 0 0 12px;font-size:13px;color:#52596e}
+small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+.bottom small,.logs small{margin-top:5px}
+main{display:flex;flex-direction:column;min-width:0}
+header{height:65px;flex:none;border-bottom:1px solid var(--line);padding:0 34px;color:var(--muted);font-size:13px}
+header strong{font-weight:500;color:#363947}
+.spacer{flex:1}
+.sample{background:#f4f5f8;padding:4px 9px}
+.icon{width:30px;height:30px;flex:none}
+.refresh{margin-left:5px}
+.scroll{height:calc(100vh - 65px);overflow:auto;padding:30px clamp(22px,3vw,42px) 36px}
+h1,h2,h3,p,dl{margin:0}
+h1{font-size:28px;letter-spacing:-.7px;line-height:40px}
+h2{font-size:17px}h3{font-size:15px}
+.heading{gap:4px}
+.heading span{margin:6px 0 0 9px;color:var(--muted)}
+.border,.primary{border:1px solid #dddfe9;height:36px;padding:0 14px;font-size:13px;gap:7px}
+.primary,.primary:hover:not(:disabled){color:white;background:var(--accent);border-color:transparent}
+.count,.tag,.badge{color:var(--accent);background:var(--wash)}
+.count{font-weight:600;border-radius:20px}
+label,select{color:var(--muted);font-size:13px;gap:4px}
+article{padding:20px;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 10px #24285704;margin-bottom:20px}
+.badge{width:34px;height:34px;border-radius:10px;display:grid;place-items:center}
+.status{font-size:12px;color:#1a7b61;display:flex;align-items:center;gap:6px}
+.status:before{content:"";display:inline-block;background:#30aa81;width:7px;height:7px;border-radius:50%}
+.off{color:var(--muted)}.off:before{background:#8b91a0}
+dl{display:grid;grid-template-columns:1fr auto;gap:12px;margin:19px 0;font-size:13px}
+dt{color:var(--muted)}dd{margin:0;text-align:right;font-weight:500}
+.link{color:var(--accent);font-size:13px;padding:6px;gap:6px}
+.panel{max-width:800px;margin:auto}
+.panel p{margin:10px 0 20px;color:var(--muted);line-height:1.65}
+.panel article{padding:24px}
+.panel dl{border-block:1px solid var(--line);padding:16px 0}
+.logs>.row{padding:16px 0;gap:18px;border-bottom:1px solid var(--line)}
+.logs>.row:last-child{border:0}
+.logs span{font-size:13px;color:var(--muted);white-space:nowrap}
+[role=alert]{padding:10px 16px;background:#fff1e9;color:#944122;border-radius:12px;margin:0 auto 20px;max-width:800px}
+[role=alert] button{margin-left:auto}
+.empty{display:flex;flex-direction:column;align-items:center;gap:16px;color:var(--muted);padding:60px 0}
+.spin{animation:rotate 1s linear infinite}
+@keyframes rotate{to{transform:rotate(360deg)}}
+@media(max-width:1040px){
+  .layout{grid-template-columns:156px 1fr}
+  aside{padding-inline:10px}.brand{gap:6px}
+  .scroll,header{padding-inline:23px}
+}
+@media(max-height:740px){.scroll{padding-top:20px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

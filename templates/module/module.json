@@ -1,0 +1,13 @@
+{
+  "apiVersion": 1,
+  "id": "example",
+  "title": "回显",
+  "viewLabel": "回显预览",
+  "description": "读取一条示例文本。",
+  "serverName": "example-server",
+  "executable": "Example.exe",
+  "editions": ["1.0"],
+  "tool": "example_echo",
+  "probe": { "message": "hello" },
+  "result": { "message": "echo", "version": "version" }
+}

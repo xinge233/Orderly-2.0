@@ -1,0 +1,36 @@
+.dashboard{display:grid;grid-template-columns:minmax(0,1fr) clamp(254px,24vw,305px);gap:clamp(24px,3.6vw,55px);max-width:1200px;margin:auto}
+#today{height:30px;margin-right:5px}
+.week,.grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.week{padding:7px;background:#f7f8fb;border-radius:16px;margin:23px 0 30px;gap:4px}
+.week button{height:73px;flex-direction:column;gap:6px;font-size:19px;font-weight:600;border-radius:12px}
+.picked small{color:#f1efff}
+.week .picked{box-shadow:0 4px 9px #5241b42b}
+.list-head{margin-bottom:6px;height:35px}
+.entry{display:grid;grid-template-columns:57px 4px 1fr auto 18px;text-align:left;gap:17px;min-height:87px;width:100%;padding:17px 8px 17px 3px;border-bottom:1px solid var(--line);border-radius:0}
+.entry:not(:disabled):hover{background:#fafaff}
+.entry.meeting{--accent:#237f72;--wash:#e4f6f1}
+.entry.life{--accent:#ac6122;--wash:#fff2df}
+.time{font-size:16px;font-weight:600}
+.time small{margin-top:5px;font-size:13px}
+.stripe{height:39px;background:var(--accent);border-radius:3px;opacity:.8}
+.subject{font-size:15px;font-weight:600;letter-spacing:.15px}
+.subject small,.extra{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px;margin-top:7px}
+.chev{color:#9396ab}
+[aria-expanded=true] .chev{transform:rotate(90deg)}
+.extra{grid-column:3/-1;margin:0}
+.month .row{gap:1px}
+.grid{row-gap:5px;text-align:center;align-items:center;margin-top:13px;justify-items:center}
+.grid small{line-height:30px}
+.grid button{width:28px;height:28px;font-size:13px;border-radius:50%}
+.grid .other{color:#b6b8c6}
+.now:not(.picked){color:var(--accent);font-weight:700;background:var(--wash)}
+.connection{background:linear-gradient(130deg,#f6f6ff,#fcfcff);border-color:#e9e8fb}
+.connection .link{width:100%;justify-content:space-between;padding:15px 0 0;border-top:1px solid #e8e7f8;border-radius:0}
+.picked,.picked:hover:not(:disabled){color:white;background:var(--accent);border-color:transparent}
+@media(max-width:1040px){
+  .entry{gap:11px}.dashboard{gap:24px}.month{padding:16px}
+}
+@media(max-height:740px){
+  .week{margin:15px 0 18px}.week button{height:60px}
+  .entry{min-height:74px;padding-block:13px}.grid{row-gap:2px}.rail article{padding:15px}
+}

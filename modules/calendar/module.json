@@ -1,0 +1,23 @@
+{
+  "apiVersion": 1,
+  "id": "calendar",
+  "title": "日程",
+  "viewLabel": "我的日程",
+  "description": "v1.0 提供四项示例日程，v2.0 增加「晚间复盘」。",
+  "serverName": "orderly-calendar",
+  "executable": "Calendar.exe",
+  "editions": ["1.0", "2.0"],
+  "tool": "calendar_agenda",
+  "probe": { "date": "2026-01-01" },
+  "result": {
+    "date": "echo",
+    "edition": "version",
+    "items": {
+      "maxItems": 200,
+      "fields": {
+        "id": "text", "title": "text", "start": "time", "end": "time",
+        "place": "text", "category": "text"
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "orderly-ui",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite framework/frontend --config vite.config.ts --host 127.0.0.1",
+    "dev:calendar": "vite modules/calendar/frontend/preview --config vite.config.ts --host 127.0.0.1",
+    "build": "vue-tsc --noEmit -p framework/frontend && vite build framework/frontend --config vite.config.ts",
+    "build:calendar": "vue-tsc --noEmit -p modules/calendar/frontend && vite build --config vite.config.ts --mode calendar",
+    "preview:build": "vite build modules/calendar/frontend/preview --config vite.config.ts"
+  },
+  "dependencies": {
+    "@lucide/vue": "1.96.0",
+    "vue": "^3.5.22"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.1",
+    "typescript": "~5.9.3",
+    "vite": "^7.2.2",
+    "vue-tsc": "^3.1.5"
+  }
+}

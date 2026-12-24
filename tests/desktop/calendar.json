@@ -1,0 +1,13 @@
+[
+  {"expect":{".entry":4,"#today:disabled":1,"[role=alert]":0}},
+  {"click":"#next-day","expect":{".entry":4,"#today:enabled":1}},
+  {"click":"#modules","expect":{"#switch":1}},
+  {"click":"#switch","expect":{"[data-edition='2.0']":1,"[role=alert]":0}},
+  {"click":"#fault","expect":{"[role=alert]":1,"[data-edition='2.0']":1}},
+  {"click":"#workspace","expect":{".entry":5,"#today:enabled":1}},
+  {"click":"#modules","expect":{"#unload":1}},
+  {"click":"#unload","expect":{"#load":1,".entry":0}},
+  {"click":"#load","expect":{"[data-edition='1.0']":1,"[role=alert]":0}},
+  {"click":"#workspace","expect":{".entry":4}},
+  {"click":".entry","expect":{".extra":1}}
+]

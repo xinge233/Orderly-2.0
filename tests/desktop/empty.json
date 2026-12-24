@@ -1,0 +1,6 @@
+[
+  {"expect":{"#empty":1,"[role=alert]":0,"#load":0}},
+  {"click":"#history","expect":{".logs":1}},
+  {"click":"#modules","expect":{".panel p":2,"#switch":0,"#load":0,"[role=alert]":0}},
+  {"click":"#workspace","expect":{"#empty":1}}
+]

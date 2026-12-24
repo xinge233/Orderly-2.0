@@ -1,0 +1,11 @@
+.example {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  color: var(--accent, #5545ce);
+  background: var(--wash, #eeeefe);
+  border-radius: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .example { transition: background-color 160ms; }
+}
