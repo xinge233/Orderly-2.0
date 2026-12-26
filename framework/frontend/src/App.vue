@@ -3,17 +3,19 @@ import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import { House, Palette, PanelLeft, Moon, Sun, Layers, ChevronDown } from '@lucide/vue'
 import { initialize, release, generation, skin, layout, dark, reduce, profiles, pending,
   variables, warning, options, safe, other, slots, switchTo, setPreset, controllers, floating } from './appearance/manager'
-import { requestAction, pulse } from './appearance/slots'
+import { requestAction, pulse, dirty } from './appearance/slots'
 import Home from './appearance/Home.vue'
 import Settings from './appearance/Settings.vue'
 import {previewFeatures} from './appearance/preview'
 import Desk from './Desk.vue'
+import SystemPanel from './SystemPanel.vue'
+import {desktop,settings} from './system'
 import type { Feature } from '../../contracts/internal/desktop'
 import { Clock3, FolderOpen, Sparkles, ShieldCheck, ArchiveRestore, PackageOpen } from '@lucide/vue'
 import Management from "./Management.vue"
 import { Wrench, Cable, PanelsTopLeft, Blocks, History, ChevronRight, RefreshCw, Monitor, RotateCw,
   ArrowLeftRight, Power, ShieldAlert, X, Check, CircleAlert, ArrowUpRight } from '@lucide/vue'
-import { send, ready, preview } from './api/bridge'
+import { send, ready, preview, manage, onDesktopEvent } from './api/bridge'
 import type { Active, Definition, Operation } from '../../contracts/internal/desktop'
 import type { JsonValue, ModuleContext, MountedView, ModuleView } from '../../contracts/public/view'
 
@@ -37,7 +39,7 @@ const nav = computed(() => [
   ...ordered.value.map(f=>({id:f.id,name:f.label,icon:f.kind==='filesystem'?FolderOpen:Clock3})),
   ...(!preview ? pages.slice(0,2) : []),
   {id:'appearance',name:'外观设置',icon:Palette},
-  ...(!preview ? pages.slice(2) : []),
+  ...(!preview ? [...pages.slice(2),{id:'system',name:'系统设置',icon:Monitor}] : []),
   {id:'workspace', name:definition.value?'只读示例':'工作台', icon:PanelsTopLeft},
   {id:'modules', name:'模块管理', icon:Blocks},
   {id:'tools', name:'工具目录', icon:Wrench},
@@ -130,6 +132,7 @@ async function invoke(op: Operation) {
         features.value = reply.features ?? []
         if(preview)features.value=await previewFeatures().catch(()=>[])
         await initialize(features.value)
+        if(!preview)await settings()
         page.value = features.value.length ? 'home' : 'workspace'
       }
       definition.value = reply.definition
@@ -187,6 +190,13 @@ watch(page,async(current,old)=>{
   document.getElementById(current)?.scrollIntoView({block:'nearest',inline:'nearest'})
 })
 onMounted(()=>{
+  if(!preview){
+    onDesktopEvent(e=>{
+      if(e.navigate)go(e.navigate)
+      if(e.changed){dirty.value++;window.dispatchEvent(new Event("external-write"))}
+    })
+    desktopEntry.subscribe(style=>void manage('desk',{action:'entryStyle',...style}).catch(()=>{warning.value='桌面入口外观未更新'}))
+  }
   document.addEventListener('visibilitychange',visibility)
   window.addEventListener('keydown',shortcut)
   void invoke('start')
@@ -226,7 +236,7 @@ onBeforeUnmount(()=>{
         </button>
       </div>
     </div>
-    <div class="bottom"><i></i><span>{{preview?'模拟预览':'本地工作台'}}</span></div>
+    <div class="bottom"><i></i><span>{{preview?'模拟预览':desktop?.offline?'离线模式':'本地工作台'}}</span></div>
   </aside>
   <main>
     <header>
@@ -246,6 +256,7 @@ onBeforeUnmount(()=>{
     <div class="scroll" ref="viewport" @focusin="remember">
       <div v-if="warning" role="alert">{{warning}}<button class="icon" aria-label="关闭提示" @click="warning=''"><X :size="16"/></button></div>
       <Home v-if="page==='home'" :features="ordered" @navigate="go"/>
+      <SystemPanel v-if="page==='system'"/>
       <Settings v-if="page==='appearance'" :features="ordered"/>
       <div v-if="error" role="alert"><CircleAlert :size="17"/>{{error}}<button class="icon" aria-label="关闭提示" @click="error=''"><X :size="16"/></button></div>
       <div v-show="page==='workspace'" ref="container"></div>
@@ -276,7 +287,7 @@ onBeforeUnmount(()=>{
         </template>
       </section>
       <KeepAlive>
-        <Desk v-if="activeFeature || page==='assistant'" :key="page" :page="page" :feature="activeFeature" />
+        <Desk v-if="activeFeature || page==='assistant'" :key="page" :page="page" :feature="activeFeature" @navigate="go" />
       </KeepAlive>
       <Desk v-if="pages.slice(1).some(p=>p.id===page)" :key="page" :page="page"/>
       <Management v-if="['modules','history','services','tools'].includes(page)" :key="page" :page="page" :revision="current?.generation" />

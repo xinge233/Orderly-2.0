@@ -2,13 +2,15 @@
 
 归序是一款本地优先的 Windows 个人工作流应用。旧版见 [Orderly](https://github.com/xinge233/Orderly)。
 
+**P4 · Windows 个人试用版**　支持当前用户安装与 ZIP、手动更新、离线助手和本机诊断。桌面悬浮球、托盘驻留和 MCP 新建日程试点均默认关闭。参看[安装与使用](docs/roadmap/p4.md)、[实测与限制](docs/testing/p4/README.md)。
+
 **P3 · 工作台与两级主题**　切换晴川和星野时，日程和文件管理可以自动更换视图，也可以按模块锁定或记住每套搭配。参看[使用与恢复](docs/roadmap/p3.md)、[开发主题](docs/plugins/themes.md)和[桌面实测](docs/testing/p3/README.md)。
 
 ![晴川工作台](docs/testing/p3/day.png)
 
 ## 在 Windows x64 运行
 
-拿到便携包后完整解压，双击 `Orderly.exe`。需要 WebView2 Runtime，便携包包含 .NET 10 桌面运行时，尚未签名。首次运行会在当前用户的本地应用数据目录 Orderly2 创建 WebView2 配置。
+选择可信来源的 Setup.exe 安装，或将便携包完整解压后双击 `Orderly.exe`。需要 WebView2 Runtime，便携包包含 .NET 10 桌面运行时，尚未签名。两种启动方式默认共享当前用户的 Orderly2 资料目录。安装器使用 Windows .NET Framework 4.8。
 
 源码构建需要 PowerShell 7.4+、.NET 10 SDK、Node.js 24、pnpm 11 和 WebView2。仓库根目录可双击「构建归序.cmd」与「启动归序.cmd」，也可执行以下命令。启动脚本使用独立的开发数据。
 
@@ -17,7 +19,9 @@ pwsh -File scripts/build/Build.ps1 -Portable -Test
 pwsh -File scripts/start/Start.ps1
 ```
 
-程序位于 `output/app`，分发包位于 `output/release`。打开日程，输入未提交的标题，再点顶栏月亮图标体验[星野](docs/testing/p3/night.png)与[时间轴](docs/testing/p3/river.png)。
+程序位于 `output/app`，分发包位于 `output/release`。打开「智能助手」，输入“今天有什么安排”，点击「本机处理」。在「系统设置」启用离线模式或悬浮球。
+
+打开日程，输入未提交的标题，再点顶栏月亮图标体验[星野](docs/testing/p3/night.png)与[时间轴](docs/testing/p3/river.png)。
 
 在「模块管理」切到 v2.0，返回「只读示例」可看到新增的晚间复盘。测试不兼容版本后，原版本应继续响应。选择「运行记录」查看本次操作和耗时。
 

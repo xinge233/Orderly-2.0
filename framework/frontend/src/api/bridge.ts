@@ -9,6 +9,9 @@ export const preview = !channel
 let serial = 0
 const pending = new Map<number,(r:Reply)=>void>()
 channel?.addEventListener('message', ({data}) => pending.get(data.id)?.(data))
+export function onDesktopEvent(handler:(e:{navigate?:string;changed?:boolean})=>void){
+  channel?.addEventListener('message',({data})=>{if(!('id' in data))handler(data as {navigate?:string;changed?:boolean})})
+}
 export function ready(){ channel?.postMessage({ id:0, op:'ready' }) }
 
 export function send(op:Operation, request: Request = {}):Promise<Reply>{

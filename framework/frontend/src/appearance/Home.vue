@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed,onMounted,ref} from 'vue'
+import {computed,onMounted,onBeforeUnmount,ref} from 'vue'
 import {ArrowRight,ArrowUpRight,Clock3,FolderOpen,ClipboardCheck,Plus, Sparkles} from '@lucide/vue'
 import type {Feature} from '../../../contracts/internal/desktop'
 import type {SummaryCard,ResourceContext} from '../../../contracts/public/resource'
@@ -13,13 +13,15 @@ const emit=defineEmits<{navigate:[id:string,action?:string]}>()
 const today=new Date()
 const greeting=today.getHours()<6?'夜深了':today.getHours()<12?'早上好':today.getHours()<18?'下午好':'晚上好'
 const date=today.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'})
+onMounted(()=>{window.addEventListener('external-write',loadCards);void loadCards()})
+onBeforeUnmount(()=>window.removeEventListener('external-write',loadCards))
 const cards=ref<Record<string,SummaryCard>>({})
 const items=computed(()=>features.filter(f=>controllers.value[f.id]?.summary&&!options.value.hide?.includes(f.id)))
 const waiting=ref<number>()
 async function request<T>(action:string,args:Record<string,unknown>={}){
   return preview?sample<T>(action,args):manage<T>('desk',{action,...args})
 }
-onMounted(async()=>{
+async function loadCards(){
   try{
     const state=await request<{root:string|null;history:{state:string}[]}>('state')
     waiting.value=state.history.filter(c=>['pending','uncertain'].includes(c.state)).length
@@ -35,7 +37,7 @@ onMounted(async()=>{
       catch{cards.value[f.id]={count:0,lines:[],empty:'无法加载，请检查权限'}}
     }))
   }catch{waiting.value=undefined}
-})
+}
 </script>
 <template>
 <section class="desk home">

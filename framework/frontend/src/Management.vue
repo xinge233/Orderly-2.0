@@ -162,8 +162,8 @@ onUnmounted(()=>void cancel())
     </article>
     <div v-if="!state.services.length&&!adding" class="empty"><Cable :size="30"/>尚未连接外部服务</div>
     <article>
-      <h2>本机只读导出</h2>
-      <p v-if="!state.sharing">默认关闭。在工具目录中为一个内置工具配对，只授权本次连接。</p>
+      <h2>本机 MCP 共享</h2>
+      <p v-if="!state.sharing">默认关闭。在工具目录中配对内置只读工具。写入试点在系统设置中单独配对。</p>
       <template v-else><p>{{state.sharing.source}} / {{state.sharing.name}} · {{state.sharing.state}}</p>
         <button class="border" :disabled="busy" @click="refresh('revoke')">撤销连接</button>
       </template>

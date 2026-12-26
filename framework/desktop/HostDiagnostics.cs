@@ -54,6 +54,14 @@ sealed partial class Workbench
                 if (await web.ExecuteScriptAsync(condition) == "true") break;
                 if (i >= 160) throw new TimeoutException(condition);
             }
+            if (step.Contains != null)
+                foreach(var entry in step.Contains)
+                {
+                    string selector = JsonSerializer.Serialize(entry.Key);
+                    var text = await web.ExecuteScriptAsync($"document.querySelector({selector})?.textContent");
+                    if (JsonSerializer.Deserialize<string>(text)?.Contains(entry.Value)!=true)
+                        throw new InvalidOperationException("内容检查失败 " + entry.Key);
+                }
             if (step.Focus != null)
             {
                 // --smoke is non-activating. Check document focus independently of Windows activation.
@@ -85,5 +93,5 @@ sealed partial class Workbench
     }
 
     sealed record Step(string? Click, Dictionary<string, int> Expect, string? Capture, string? Input, string? Value,
-        string? CheckValue, string? Focus, double Zoom, bool Metrics);
+        string? CheckValue, string? Focus, double Zoom, bool Metrics, Dictionary<string,string>? Contains);
 }

@@ -222,6 +222,7 @@ public sealed partial class Workspace : IDisposable, IAsyncDisposable
         lock (gate)
         {
             item = Pending(id);
+            if (item.Caller == "本机桥接") throw Error("此请求只能在对应的本机配对窗口批准。");
             if (!confirming.Add(id)) throw Error("已在确认中。");
         }
         try
@@ -261,6 +262,8 @@ public sealed partial class Workspace : IDisposable, IAsyncDisposable
     {
         Save(item, "done");
         if (item.InverseOf is string original) Save(Current(original), "undone");
+        if (externalStaged.Remove(item.Id, out var receipt))
+            store.Put("external-writes", receipt.RequestId, receipt);
     }
     public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
 }

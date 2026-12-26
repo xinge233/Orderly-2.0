@@ -5,6 +5,7 @@ const entries:Record<string,string>={
   calendar:'modules/calendar/frontend/index.ts',
   schedule:'modules/calendar/frontend/schedule.ts',
   files:'modules/files/frontend/index.ts',
+  assistant:'modules/assistant/frontend/index.ts',
   runtime:'scripts/build/vue-runtime.ts'
 }
 const shared={external:['vue'],output:{paths:{vue:'/runtime.js'}}}

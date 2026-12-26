@@ -83,10 +83,11 @@ sealed partial class Workbench : Window
         Closing += async (_, ev) =>
         {
             if (done) return;
+            if (!quitting && !closing && Result==0 && !TestRun && !safeMode && HideToTray()) { ev.Cancel=true; return; }
             ev.Cancel = true;
             if (closing) return;
             closing = true;
-            try { await RevokeAsync(); await hub.DisposeAsync(); }
+            try { DisposeEntry(); await RevokeAsync(); await hub.DisposeAsync(); }
             catch (Exception ex) { Fail(ex); }
             finally
             {
@@ -105,7 +106,10 @@ sealed partial class Workbench : Window
             Directory.CreateDirectory(output);
             File.AppendAllText(Path.Combine(output, "error.log"), e + Environment.NewLine);
         }
-        else MessageBox.Show(this, e.Message, "归序", MessageBoxButton.OK, MessageBoxImage.Error);
+        else MessageBox.Show(this, e.Message + "\n\n" +
+            "诊断代码  " + e.GetType().Name + " · " + build +
+            "\n请检查是否已有归序实例、程序文件是否完整及 WebView2 运行环境。可尝试以 --safe-mode 启动。请保留原资料目录。",
+            "归序 · 启动或运行失败", MessageBoxButton.OK, MessageBoxImage.Error);
         if (!closing) Close();
     }
 
@@ -114,6 +118,7 @@ sealed partial class Workbench : Window
         var home = smoke || measure || idle ? output : Environment.GetEnvironmentVariable("ORDERLY_HOME") ??
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Orderly2");
         hub = new() { Workspace = new(home, AppContext.BaseDirectory) };
+        LoadSystem(home);
         cloud = new(hub);
         Environment.SetEnvironmentVariable("DEEPSEEK_API_KEY", null, EnvironmentVariableTarget.Process);
         var manifest = Path.Combine(AppContext.BaseDirectory, "builtin.json");
@@ -178,6 +183,7 @@ sealed partial class Workbench : Window
             op = message.GetProperty("op").GetString();
             if (op == "ready")
             {
+                RefreshEntry();
                 if ((smoke || measure || idle) && !sampled)
                 {
                     sampled = true;

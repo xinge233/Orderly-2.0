@@ -35,6 +35,7 @@ sealed partial class Workbench
 
     string? Authorize(ServiceConfig config)
     {
+        Online();
         config.Check();
         if (config.Kind == "stdio")
         {
@@ -102,6 +103,7 @@ sealed partial class Workbench
             try
             {
                 var selected = Selected();
+                if (!selected.Builtin) Online();
                 var args = message.GetProperty("args");
                 if (op == "invoke")
                     return (await hub.ExecuteAsync(selected.Source, selected.Tool.Name, selected.Version, args, cancel.Token)).Result;

@@ -43,6 +43,8 @@ try {
         Copy-Item modules/utility/module.json "$out/builtins/utility.json"
         dotnet restore modules/utility/backend --locked-mode
         dotnet publish modules/utility/backend -c Release --no-restore -o "$out/modules/utility/1.0"
+        pnpm exec vue-tsc --noEmit -p modules/assistant/frontend
+        pnpm exec vite build --config vite.config.ts --mode assistant --outDir "$out/ui/extensions/assistant"
         pnpm exec vue-tsc --noEmit -p modules/files/frontend
         foreach ($view in 'schedule','files') {
             pnpm exec vite build --config vite.config.ts --mode $view --outDir "$out/ui/extensions/$view"

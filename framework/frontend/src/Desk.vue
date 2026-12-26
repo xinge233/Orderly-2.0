@@ -6,6 +6,8 @@ import { manage, preview } from './api/bridge'
 import {sample} from './appearance/preview'
 import {controllers} from './appearance/manager'
 import {dirty, assistantDraft, reveal} from './appearance/slots'
+import {desktop} from './system'
+import type {LocalCommands} from '../../contracts/public/local'
 import ViewHost from './appearance/ViewHost.vue'
 
 interface Change {id:string;state:string;at:string;caller:string;tool:string;detail:string;inverseOf?:string}
@@ -15,6 +17,7 @@ interface State {
   root:string|null; configured:boolean; model:string; history:Change[]; tools:Tool[]
   packages:{id:string;kind:string;version:string;publisher:string;hash:string;generation?:string;text?:string}[]
 }
+const emit=defineEmits<{navigate:[page:string]}>()
 const {feature,page}=defineProps<{feature?:Feature;page:string}>()
 const state=ref<State>(), context=ref<ResourceContext>(), busy=ref(false), error=ref(''), prompt=assistantDraft, reply=ref('')
 const resourceView=ref<InstanceType<typeof ViewHost>>()
@@ -26,6 +29,19 @@ let closed=false,revision=dirty.value
 function request<T>(action:string,fields:Record<string,unknown>={}){
   if(preview)return sample<T>(action,fields)
   return manage<T>('desk',{action,...fields},id=>pending.value=id)
+}
+async function localCommand(){
+  if(busy.value||!prompt.value.trim())return
+  busy.value=true;error.value='';reply.value=''
+  try{
+    const url=new URL('./extensions/assistant/view.js',document.baseURI).href
+    const {run}=await import(/* @vite-ignore */url) as {run:LocalCommands}
+    const result=await run(prompt.value,(source,operation,args)=>request('rule',{source,operation,args}))
+    reply.value=result.text
+    await refresh()
+    if(result.page)emit('navigate',result.page)
+  }catch(e){error.value=(e as Error).message}
+  finally{busy.value=false;pending.value=0}
 }
 async function refresh(){state.value=await request<State>('state')}
 async function perform(action:string,fields:Record<string,unknown>={}){
@@ -79,11 +95,14 @@ async function sync(){
     else if(feature)await resourceView.value?.refresh()
   }catch(e){error.value=(e as Error).message}
 }
-onMounted(sync)
+function externalRefresh(){
+  if(!busy.value&&!running.value&&(page==='changes'||page==='assistant'||feature?.kind==='interval'))void sync()
+}
+onMounted(()=>{window.addEventListener('external-write',externalRefresh);void sync()})
 onActivated(()=>{
   if(revision!==dirty.value || page==='assistant'&&state.value){revision=dirty.value;void sync()}
 })
-onBeforeUnmount(()=>{closed=true;if(running.value&&pending.value) void manage('cancel',{requestId:pending.value}).catch(()=>{})})
+onBeforeUnmount(()=>{window.removeEventListener('external-write',externalRefresh);closed=true;if(running.value&&pending.value) void manage('cancel',{requestId:pending.value}).catch(()=>{})})
 </script>
 <template>
 <section class="desk" :aria-busy="busy">
@@ -97,16 +116,25 @@ onBeforeUnmount(()=>{closed=true;if(running.value&&pending.value) void manage('c
   <template v-else-if="state">
     <template v-if="page==='assistant'">
       <h1>智能助手</h1>
-      <p>DeepSeek · {{state.model}} · {{state.configured?'密钥已配置':'请设置 DEEPSEEK_API_KEY 后重新启动'}} </p>
+      <p>在本机查安排、搜索文件，或生成新建安排的预览。输入“帮助”查看支持的说法。</p>
       <article>
         <textarea id="prompt" v-model="prompt" rows="5" maxlength="4000" placeholder="描述一次操作，例如查找明天的安排"></textarea>
-        <p>仅发送本次输入、时间和已授权的工具定义。结果留在本机，写入需单独确认。</p>
+        <div class="row">
+          <button class="primary" id="local-command" :disabled="busy||!prompt.trim()" @click="localCommand">本机处理</button>
+          <button class="link" @click="prompt='今天有什么安排'">今天有什么安排</button>
+          <button class="link" @click="prompt='搜索文件 预算'">搜索文件 预算</button>
+          <button class="link" @click="prompt='新建安排 明天上午9点到10点 项目评审'">新建安排</button>
+        </div>
+        <p v-if="desktop?.offline" id="offline-status">离线模式 · 云端请求已停用</p>
+        <template v-else>
+        <p>DeepSeek · {{state.model}} · {{state.configured?'仅发送本次输入、时间和已授权的工具定义':'请设置 DEEPSEEK_API_KEY 后重新启动'}}</p>
         <div class="row"><small>已开放 {{state.tools.filter(t=>t.access.model&&t.access.enabled).length}} 个工具 · 在权限设置中管理</small><div class="spacer"></div>
           <button class="border" v-if="busy" @click="manage('cancel',{requestId:pending})">停止</button>
-          <button class="primary" :disabled="busy||!prompt.trim()||!state.configured" @click="reply='';perform('ask',{prompt})">审核并发送</button>
+          <button id="cloud-command" class="border" :disabled="busy||!prompt.trim()||!state.configured" @click="reply='';perform('ask',{prompt})">审核并发送至云端</button>
         </div>
+        </template>
       </article>
-      <article v-if="reply"><h2>本次响应</h2><pre>{{reply}}</pre></article>
+      <article v-if="reply" id="assistant-answer"><h2>本次响应</h2><pre>{{reply}}</pre></article>
     </template>
     <template v-if="page==='access'">
       <h1>权限设置</h1><p>默认关闭模型调用。仅 R1 新增支持界面免确认，撤销与模型写入始终需要确认。</p>
@@ -142,8 +170,9 @@ onBeforeUnmount(()=>{closed=true;if(running.value&&pending.value) void manage('c
           <small>{{c.caller}} · {{new Date(c.at).toLocaleString()}}</small></div>
         <pre>{{c.detail}}</pre>
         <div class="row"><small>{{c.id}}</small><div class="spacer"></div>
-          <template v-if="c.state==='pending'">
-            <button class="border" @click="perform('discard',{change:c.id})">放弃</button>
+          <span v-if="c.state==='pending'&&c.caller==='本机桥接'">等待本机配对窗口确认</span>
+          <template v-else-if="c.state==='pending'">
+            <button class="border" data-discard @click="perform('discard',{change:c.id})">放弃</button>
             <button class="primary" @click="perform('confirm',{change:c.id})">核对并执行</button></template>
           <button v-if="c.state==='done'&&!c.inverseOf" class="border" @click="perform('undo',{change:c.id})">预览撤销</button>
           <button v-if="c.state==='uncertain'" class="primary" @click="perform('recover',{change:c.id})">重新核对与补偿</button>

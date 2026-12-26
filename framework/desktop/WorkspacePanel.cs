@@ -9,7 +9,7 @@ namespace Orderly.Desktop;
 
 sealed partial class Workbench
 {
-    bool Review(string title, string detail)
+    bool Review(string title, string detail, CancellationToken cancellation = default)
     {
         if (closing) return false;
         var window = new Window { Title = "归序 · " + title, Owner = this, Width = 610, Height = 470,
@@ -25,7 +25,9 @@ sealed partial class Workbench
         panel.Children.Add(new TextBox { Text = detail, IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(14), FontSize = 15 });
         window.Content = panel;
-        return window.ShowDialog() == true;
+        if (cancellation.IsCancellationRequested) return false;
+        using var registration = cancellation.Register(()=>Dispatcher.BeginInvoke(new Action(()=>{if(window.IsVisible)window.Close();})));
+        return window.ShowDialog() == true && !cancellation.IsCancellationRequested;
     }
 
     async Task<object> DeskAsync(JsonElement message)
@@ -34,7 +36,7 @@ sealed partial class Workbench
         var ws = hub.Workspace!;
         var action = Field("action");
         object State() => new {
-            ws.Root, ws.Packages, ws.History, cloud.Configured, model = DeepSeek.Model,
+            settings.Offline, ws.Root, ws.Packages, ws.History, cloud.Configured, model = DeepSeek.Model,
             tools = ws.Tools.Select(c => new { c.Source, c.Tool.Name, c.Tool.Description, c.Risk, c.Access }).ToArray()
         };
         if (action == "appearance") return ws.Appearance(safeMode);
@@ -44,7 +46,15 @@ sealed partial class Workbench
             return new { };
         }
         if (action == "state") return State();
-        if (action == "call")
+        if (action == "system") return SystemState();
+        if (action == "entryStyle")
+        {
+            if (System.Text.RegularExpressions.Regex.IsMatch(Field("accent"), @"\A#[a-fA-F0-9]{6}\z")) accent=Field("accent");
+            reduceEntry=message.GetProperty("reduce").GetBoolean();
+            RefreshEntry();
+            return new {};
+        }
+        if (action is "call" or "rule")
         {
             var request = message.GetProperty("id").GetInt32();
             using var operation = new CancellationTokenSource();
@@ -52,6 +62,11 @@ sealed partial class Workbench
             try
             {
                 var tool = ws.Tools.Single(c => c.Source == Field("source") && c.Op == Field("operation"));
+                if (action=="rule")
+                {
+                    if (tool.Risk>1 || tool.Risk==1 && tool.Tool.Name!="schedule_create") throw new UnauthorizedAccessException("此操作不支持本地指令。");
+                    return (await hub.RuleAsync(tool.Source,tool.Tool.Name,tool.Version,message.GetProperty("args"),operation.Token)).Result;
+                }
                 return (await hub.ExecuteAsync(tool.Source, tool.Tool.Name, tool.Version, message.GetProperty("args"), operation.Token)).Result;
             }
             finally { calls.Remove(request); }
@@ -66,6 +81,12 @@ sealed partial class Workbench
             await System.Windows.Threading.Dispatcher.Yield();
             switch (action)
             {
+                case "option": await SetOption(Field("key"),message.GetProperty("enable").GetBoolean()); return SystemState();
+                case "report": return SystemState(SaveReport());
+                case "github": case "localPackage":
+                    return SystemState(await UpdateAsync(action=="localPackage",action=="localPackage" ? Field("digest") : "",cancel.Token));
+                case "shareCreate": await ShareCreateAsync(); return SystemState();
+                case "stopCreate": if (export?.Name=="schedule_create") await RevokeAsync(); return SystemState();
                 case "root":
                     var folder = new OpenFolderDialog { Title = "选择本地工作目录" };
                     if (folder.ShowDialog(this) != true ||
@@ -81,6 +102,7 @@ sealed partial class Workbench
                         $"工具启用  {access.Enabled}\n允许模型调用  {access.Model}\n界面新增免确认  {access.Automatic}\n模型写入仍需确认。"))
                         throw new OperationCanceledException();
                     ws.SetAccess(cap.Tool.Name, access);
+                    if (!access.Enabled && export?.Name==cap.Tool.Name) await RevokeAsync();
                     break;
                 case "confirm":
                     var change = Field("change");
@@ -89,7 +111,7 @@ sealed partial class Workbench
                 case "discard": return ws.Cancel(Field("change"));
                 case "undo": return ws.Undo(Field("change"));
                 case "recover": return await Task.Run(() => ws.Reconcile(Field("change")));
-                case "ask": return await cloud.AskAsync(Field("prompt"), s => Review("发送",s), cancel.Token);
+                case "ask": Online(); return await cloud.AskAsync(Field("prompt"), s => Review("发送",s), cancel.Token);
                 case "installTheme":
                     if (safeMode) throw new InvalidDataException("安全模式已禁用外部主题。");
                     var theme = new OpenFileDialog { Filter = "归序主题|*.orderly-theme", CheckFileExists = true };
@@ -101,11 +123,12 @@ sealed partial class Workbench
                     ws.ChangeTheme(Field("theme"), action, s => Review(action=="removeTheme"?"卸载主题":"启用主题",s));
                     return ws.Appearance();
                 case "install":
+                    Online();
                     var file = new OpenFileDialog { Filter = "归序模块|*.orderly", CheckFileExists = true };
                     if (file.ShowDialog(this) != true) throw new OperationCanceledException();
                     await ws.InstallAsync(file.FileName, s => Review("安装",s));
                     break;
-                case "enable": await ws.EnableAsync(Field("source"), s => Review("启用",s)); break;
+                case "enable": Online(); await ws.EnableAsync(Field("source"), s => Review("启用",s)); break;
                 case "stop": case "uninstall":
                     var source = Field("source");
                     if (action == "uninstall" && !Approve($"卸载 {source}？将保留版本文件与恢复记录。"))

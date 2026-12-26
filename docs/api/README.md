@@ -48,3 +48,7 @@ MCP 日期版本、宿主公共接口、模块发行版本、视图契约和持�
 [ResourceContext](../../framework/contracts/public/resource.ts) 由宿主按来源注入。视图挂载返回释放函数。业务前端持有可变状态，再向默认主题传递 [日程绑定](../../modules/calendar/contracts/schedule.ts) 或 [文件绑定](../../modules/files/contracts/explorer.ts)。上下文只提供本模块动作、当前目录和打开原生目录选择的入口。未授权第三方脚本不能使用这一内置路径。
 
 [日程](../../modules/calendar/actions.json)和[文件](../../modules/files/actions.json)给出操作清单，问号表示可选，工具名为来源 ID、下划线和操作名。写入返回 change，包含 id、state、detail、caller、source、tool、version 与 at。宿主确认后返回最终状态。其他 MCP 客户端没有私有变更接口。详见[决策](../decisions/0011.md)。
+
+## P4 本机入口
+
+[离线命令契约](../../framework/contracts/public/local.ts)由[内置规则模块](../../modules/assistant/frontend/index.ts)实现。框架向它提供规则调用，返回文字或导航目标。权限和写入审批由宿主决定。只读导出与写入试点分会话配对。新增写入的 requestId 幂等约定与参数见[P4 本机写入说明](../roadmap/p4.md)。

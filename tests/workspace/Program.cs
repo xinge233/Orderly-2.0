@@ -264,6 +264,8 @@ await using (var newer = new ToolHub { Workspace=new(data, updated) })
 }
 await Reject(()=>Task.Run(()=>{using var older=Open();}),"old layout cannot silently downgrade");
 
+await ReleaseCases.Run(home);
+
 static class TestLinks
 {
     [System.Runtime.InteropServices.DllImport("kernel32.dll", ExactSpelling=true, CharSet=System.Runtime.InteropServices.CharSet.Unicode)]

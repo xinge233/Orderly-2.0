@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "build": "20261226215427",
+  "os": "10.0.26300.0",
+  "runtime": "10.0.16",
+  "webview": "159.0.4402.78",
+  "Offline": true,
+  "Floating": true,
+  "Resident": true,
+  "safeMode": false,
+  "modules": 2,
+  "packages": 0,
+  "connections": 0,
+  "operations": 3,
+  "uncertain": 0,
+  "pending": 0,
+  "managedMiB": 5,
+  "privateMiB": 85
+}

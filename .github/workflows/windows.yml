@@ -5,7 +5,7 @@ permissions:
 jobs:
   verify:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,6 +22,9 @@ jobs:
       - run: ./tests/architecture/ModuleOnly.ps1
       - run: ./scripts/build/Build.ps1 -Portable -Test
       - run: ./scripts/test/Portable.ps1
+      - run: ./tests/delivery/Desktop.ps1
+      - run: ./tests/delivery/Test.ps1
+      - run: ./tests/entry/Test.ps1
       - run: ./tests/appearance/Test.ps1
       - run: ./tests/appearance/Faults.ps1
       - run: ./scripts/build/PreviewThemes.ps1 -BuildOnly

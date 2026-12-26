@@ -1,0 +1,195 @@
+E3E170157A14395A55B01C42A139272F62F879A073481C788C8D4B373AA85E3A  Orderly-2.0-P4-win-x64-20261226-215427-Setup.exe
+806E75BF4946CB48792020DBB2F25CDD7817E355B7BBAA25DE344758F7923069  Orderly-2.0-P4-win-x64-20261226-215427.zip
+PASS empty.json (4 steps)
+PASS isolated framework build and startup
+PASS isolated server, view and preview builds
+PASS standalone theme preview bundle
+PASS ProviderCases: function/text 声明、调用、回填与严格拒绝
+PASS simultaneous modules, multi-tool, schema, cancellation, view / rule / model parity, audit
+PASS stdio duplicate names, default deny, explicit grant, no re-export, reconnect, disable, remove
+PASS Streamable HTTP loopback server, plaintext token refusal, in-flight revoke, contract changes, cleartext remote refusal
+PASS raw MCP bridge, identity check, selective list/call, stale model and grant, revoke, replay, unload
+PASS external MCP write pilot: schedule_create contract, explicit requestId idempotency, conflict/busy, per-write approval (Automatic ignored), denial, timeout, disconnect, access/session revocation, user cancel, undo and durable receipts
+PASS 17 private tools, model deny by default
+PASS reject forged confirmation
+PASS preview has no effect
+PASS deny
+PASS no replay
+PASS interval overlap
+PASS stale revision
+PASS undo advances revision
+PASS revoke during confirmation
+PASS recover deleted record
+PASS no root
+PASS path boundary
+PASS path boundary
+PASS path boundary
+PASS path boundary
+PASS path boundary
+PASS path boundary
+PASS path boundary
+PASS hash duplicates
+PASS hard link refused
+PASS directory junction refused
+PASS overwrite
+PASS restore backup
+PASS file changed since preview
+PASS protect edits on undo
+PASS root revoked
+PASS batch interruption
+PASS reverse partial changes
+PASS collision on compensation
+PASS uncertainty preserves external changes
+PASS block writes until reconciled
+PASS reconcile after conflict removed
+PASS protect non-empty directory
+PASS recursive filters
+PASS batch move and undo
+PASS cooperative cancellation compensation
+PASS no automatic high risk writes
+PASS explicit low-risk UI automation
+PASS model does not inherit UI automation
+PASS unsafe or incompatible theme rejected
+PASS unsafe or incompatible theme rejected
+PASS unsafe or incompatible theme rejected
+PASS unsafe or incompatible theme rejected
+PASS theme denied before registration
+PASS theme update reapproval and safe mode
+PASS theme disabled
+PASS theme removed
+PASS reject unsafe package
+PASS reject unsafe package
+PASS reject unsafe package
+PASS declarative card
+PASS reactivation and uninstall
+PASS native denied before launch
+PASS installed tools not delegated
+PASS failed candidate
+PASS failed upgrade retains previous MCP worker
+PASS hot replacement renews generation
+PASS revoke package routes
+PASS hard exit between rename and checkpoint
+PASS restart recovery and stale confirmation
+PASS additive data migration
+PASS old layout cannot silently downgrade
+PASS synthetic GitHub update selection, digest, size, redirect, preview, rate limit, no release
+PASS invalid arguments, time, mismatched echo and stale generation rejected
+PASS 2025-11-25 discovery, list, query, invalid date
+PASS 2026-07-28 discovery, list, query, invalid date
+PASS missing executable preserved current route
+PASS rejected incompatible candidate; same worker still serving
+PASS concurrent old and new reads
+PASS swaps=4 medianMs=473.4 p95Ms=509.1 maxMs=509.1 unload=ok
+PASS load/unload cycles=4
+PASS calendar.json (33 steps)
+PASS calendar.json (33 steps)
+PASS portable Orderly-2.0-P4-win-x64-20261226-215427.zip 806E75BF4946CB48792020DBB2F25CDD7817E355B7BBAA25DE344758F7923069
+PASS ProviderCases: function/text 声明、调用、回填与严格拒绝
+PASS simultaneous modules, multi-tool, schema, cancellation, view / rule / model parity, audit
+PASS stdio duplicate names, default deny, explicit grant, no re-export, reconnect, disable, remove
+PASS Streamable HTTP loopback server, plaintext token refusal, in-flight revoke, contract changes, cleartext remote refusal
+PASS raw MCP bridge, identity check, selective list/call, stale model and grant, revoke, replay, unload
+PASS external MCP write pilot: schedule_create contract, explicit requestId idempotency, conflict/busy, per-write approval (Automatic ignored), denial, timeout, disconnect, access/session revocation, user cancel, undo and durable receipts
+PASS 界面快捷示例不把安排写入标题
+PASS 模块运行时只导出 parseLocal，类型 LocalIntent 在编译期擦除
+PASS 测试基准时间确为本地 2026-12-27 周日，不依赖 UTC
+PASS 不修改传入的 now，重复调用结果稳定，缺省 now 可直接调用
+PASS 打开日程：打开日程 / 打开日历 / 进入日程页面
+PASS 打开文件：打开文件 / 进入文件页 / 查看文件管理页面
+PASS 打开首页：打开首页 / 回到主页 / 返回首页
+PASS 打开历史：打开历史记录 / 查看历史页面
+PASS 打开外观：打开外观设置 / 进入主题设置 / 打开外观
+PASS 打开页面容忍礼貌用语、句末语气和标点
+PASS 打开页面必须完整匹配：未知页面或夹带其他内容不输出 open
+PASS 查看日程：今天/明天/后天/大后天
+PASS 查看日程：今日/明日/今晚等常用说法
+PASS 查看日程：普通语句只读，不触发 create
+PASS 查看日程：完整中文年月日与数字年月日
+PASS 查看日程：ISO 与斜杠日期
+PASS 查看日程：月日（含中文数字）省略年份，已过则取下一次
+PASS 查看日程：明确年份的过去日期仍可查询
+PASS 查看日程：本周/下周/上周与裸周几
+PASS 查看日程：无效日期要澄清，绝不猜测或回退
+PASS 查看日程：多个日期、模糊时段要澄清
+PASS 搜索文件：基础写法与冒号/引号
+PASS 搜索文件：“文件里的/在文件里/文件中”语序
+PASS 搜索文件：关键词在前的描述式写法
+PASS 搜索文件：文件搜索/按关键词等界面式写法
+PASS 搜索文件：缺少关键词要澄清，不产生空搜索
+PASS 非文件搜索不输出 search（离线不转云、不猜关键词）
+PASS create：明天下午3点到4点
+PASS create：今天稍后的时段可用（相对 now 的未来）
+PASS create：ISO 日期 + 24 小时时段
+PASS create：中文数字日期、中文数字时间与“半”
+PASS create：动词与日期/时间/标题顺序可互换
+PASS create：多种汉语创建线索（预约/约个/记录一下日程/加个）
+PASS create：标题可从“主题是/标题：/会议：”等标记提取
+PASS create：时段前缀决定上下午，结束时间继承同一时段
+PASS create：24 小时制“点”写法无需上下午前缀
+PASS create：今晚/明晚等词同时给出日期与时段
+PASS create：明确跨午夜的晚上到凌晨时段，结束落在次日
+PASS create：全角数字与全角冒号可按本地时间解析
+PASS create：开始时间等于 now 允许，过去则拒绝
+PASS create：能帮我…吗 仍是新建命令（标题真实存在时）
+PASS 缺少日期（只有时段/标题）要澄清
+PASS 缺少时间或缺少结束时间要澄清
+PASS 缺少标题或标题只是泛称要澄清
+PASS 无效日期要澄清
+PASS 12 小时制裸“点”不猜上下午，要澄清
+PASS 无效时间要澄清
+PASS 结束时间必须晚于开始时间
+PASS 起止时间必须用“到/至/-”等明确连接
+PASS 开始时间已过去要澄清（相对现在判断）
+PASS 一次多个新建/多个时段要澄清，不拆分不猜测
+PASS 新建夹带其他动作（打开/搜索/查看）时整体澄清，不误建日程
+PASS 新建后夹带删除/取消/修改/提醒等其他动作时整体澄清，不误建日程
+PASS 泛化写入动词没有明确日程语义时不产生 create，并给出澄清
+PASS 删除/取消/修改日程的祈使请求不伪装成只读议程，明确说明能力边界
+PASS 没有明确创建线索的陈述/查询不产生 create
+PASS 显式帮助：返回使用说明（不是澄清）
+PASS 使用说明明确离线边界与仅新建日程写入
+PASS 未知输入安全返回 unknown
+PASS 多动作的非新建请求：明确澄清或安全 unknown，不误执行其中一个
+60/60 条测试全部通过
+PASS settings.json (6 steps)
+PASS offline report exact field list and synthetic privacy markers
+PASS local.json (14 steps)
+PASS embedded setup payload equals ZIP
+PASS installation and isolated shortcut
+PASS reject non-increasing version
+PASS reject candidate escape
+PASS old pointer intact
+PASS reject candidate case
+PASS old pointer intact
+PASS reject candidate broken
+PASS old pointer intact
+PASS reject wrong digest
+PASS upgrade committed after probe
+PASS uninstall preserves profile and unrelated files
+PASS entry disabled at startup
+PASS floating only
+PASS native quick panel
+PASS assistant navigation
+PASS lock signal hides surfaces
+PASS unlock signal restores ball
+PASS resident only
+PASS both surfaces enabled
+PASS explicit exit releases surfaces
+PASS lock, explicit default, matching, ambiguity, last selection, disable memory, compatibility, contrast
+PASS schedule contract fixture UI 1 / tool API 1 accepted
+PASS schedule contract fixture UI 1 / tool API 2 blocked
+PASS schedule contract fixture UI 2 / tool API 1 accepted
+PASS schedule contract fixture UI 2 / tool API 2 accepted
+PASS files contract fixture UI 1 / tool API 1 accepted
+PASS files contract fixture UI 1 / tool API 2 blocked
+PASS files contract fixture UI 2 / tool API 1 accepted
+PASS files contract fixture UI 2 / tool API 2 accepted
+PASS appearance.json (130 steps)
+PASS restart.json (4 steps)
+PASS matrix.json (45 steps)
+PASS safe.json (2 steps)
+PASS switching 100 times, preserved draft, focus, file selection, persistent override, safe mode and scale
+PASS isolated failure missing
+PASS isolated failure incompatible
+PASS isolated failure throws
+PASS isolated failure controller
