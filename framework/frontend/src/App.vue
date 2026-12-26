@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
-import { PanelsTopLeft, Blocks, History, ChevronRight, RefreshCw, Monitor, RotateCw,
+import Management from "./Management.vue"
+import { Wrench, Cable, PanelsTopLeft, Blocks, History, ChevronRight, RefreshCw, Monitor, RotateCw,
   ArrowLeftRight, Power, ShieldAlert, X, Check, CircleAlert, ArrowUpRight } from '@lucide/vue'
 import { send, ready, preview } from './api/bridge'
 import type { Active, Definition, Operation } from '../../contracts/internal/desktop'
-import type { ModuleContext, MountedView, ModuleView } from '../../contracts/public/view'
+import type { JsonValue, ModuleContext, MountedView, ModuleView } from '../../contracts/public/view'
 
 const definition = ref<Definition|null>(null)
 const current = ref<Active|null>(null)
@@ -12,6 +13,8 @@ const container = ref<HTMLElement>()
 const nav = computed(() => [
   {id:'workspace', name:definition.value?.viewLabel ?? '工作台', icon:PanelsTopLeft},
   {id:'modules', name:'模块管理', icon:Blocks},
+  {id:'tools', name:'工具目录', icon:Wrench},
+  {id:'services', name:'MCP 服务', icon:Cable},
   {id:'history', name:'运行记录', icon:History}
 ])
 const page = ref('workspace')
@@ -35,11 +38,11 @@ function record(action:string, detail:string, start:number, failed=false) {
 function context(active:Active): ModuleContext {
   return Object.freeze({
     preview, edition:active.edition, manage:() => { page.value='modules' },
-    async call(tool:string, args:Record<string,string>) {
+    async call(tool:string, args:Record<string,JsonValue>) {
       const start = performance.now()
       try {
         const generation = active.generation
-        if (tool !== definition.value?.tool || generation !== current.value?.generation)
+        if ((tool !== definition.value?.tool && !definition.value?.additionalTools?.includes(tool)) || generation !== current.value?.generation)
           throw new Error('工具不可用。')
         const reply = await send('read',{tool,args,generation})
         if (reply.error) throw new Error(reply.error)
@@ -131,7 +134,7 @@ onBeforeUnmount(detach)
     <nav><button v-for="n in nav" :key="n.id" :id="n.id" :class="{active:n.id===page}" @click="page=n.id">
       <component :is="n.icon" :size="18"/>{{n.name}}
     </button></nav>
-    <div class="bottom"><Monitor :size="17"/><div>{{preview?'浏览器预览':'本地工作台'}}<small>{{preview?'模拟数据':'Windows · P0.5'}}</small></div></div>
+    <div class="bottom"><Monitor :size="17"/><div>{{preview?'浏览器预览':'本地工作台'}}<small>{{preview?'模拟数据':'Windows · P1'}}</small></div></div>
   </aside>
 
   <main>
@@ -139,7 +142,7 @@ onBeforeUnmount(detach)
       <span>工作空间</span><ChevronRight :size="14"/><strong>{{nav.find(n=>n.id===page)?.name}}</strong>
       <div class="spacer"></div>
       <span class="sample">{{preview?'模拟预览':'示例数据'}}</span>
-      <button class="icon refresh" title="刷新视图" :disabled="busy||!current" @click="invoke('read')"><RefreshCw :class="{spin:busy}" :size="16"/></button>
+      <button v-if="page==='workspace'" class="icon refresh" title="刷新视图" :disabled="busy||!current" @click="invoke('read')"><RefreshCw :class="{spin:busy}" :size="16"/></button>
     </header>
     <div class="scroll">
       <div v-if="error" role="alert"><CircleAlert :size="17"/>{{error}}<button class="icon" aria-label="关闭提示" @click="error=''"><X :size="16"/></button></div>
@@ -151,7 +154,7 @@ onBeforeUnmount(detach)
       </section>
       <section v-if="page==='modules'" class="panel" :data-edition="current?.edition">
         <h1>模块管理</h1><p>切换服务版本时，工作台保持打开。</p>
-        <p v-if="!definition">当前没有内置模块。</p>
+        <p v-if="!definition">当前没有带视图的内置模块。</p>
         <template v-else>
         <article>
           <div class="row"><span class="badge"><PanelsTopLeft :size="20"/></span><h2>{{definition.title}}</h2><span class="tag">只读</span><div class="spacer"></div><span class="status" :class="{off:!current}">{{busy?'处理中':current?'已加载':'已卸载'}}</span></div>
@@ -170,8 +173,9 @@ onBeforeUnmount(detach)
         </article>
         </template>
       </section>
+      <Management v-if="page!=='workspace'" :key="page" :page="page" :revision="current?.generation" />
       <section v-if="page==='history'" class="panel">
-        <h1>运行记录</h1><p>本次启动的最近 100 条操作，关闭后清空。</p>
+        <h2>工作台操作</h2><p>本次启动的最近 100 条操作，关闭后清空。</p>
         <article class="logs"><div class="row" v-for="(l,i) in log" :key="i">
           <CircleAlert v-if="l.failed" :size="16" color="#b54b34"/><Check v-else :size="16" color="#19866a"/>
           <span>{{l.time}}</span><div><b>{{l.action}}</b><small>{{l.detail}}</small></div><div class="spacer"></div><span>{{l.duration}} ms</span>

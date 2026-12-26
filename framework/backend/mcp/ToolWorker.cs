@@ -10,8 +10,9 @@ public record Package(string Version, DiagnosticMode Diagnostic = DiagnosticMode
 public record ActiveModule(long Generation, string Edition, int Pid);
 public record Response(ActiveModule Module, JsonElement Result);
 
-sealed class ToolWorker(Process process, McpClient client, ModuleDefinition definition, string edition) : IAsyncDisposable
+sealed class ToolWorker(Process process, McpClient client, ModuleDefinition definition, string edition, ToolContract[] tools) : IAsyncDisposable
 {
+    public ToolContract[] Tools => tools;
     public ActiveModule Info { get; set; } = new(0, edition, process.Id);
 
     public static async Task<ToolWorker> StartAsync(string root, ModuleDefinition definition, Package package, CancellationToken ct)
@@ -42,17 +43,14 @@ sealed class ToolWorker(Process process, McpClient client, ModuleDefinition defi
             proc.BeginErrorReadLine();
             var transport = new StreamClientTransport(proc.StandardInput.BaseStream, proc.StandardOutput.BaseStream);
             candidate = await McpClient.CreateAsync(transport, cancellationToken: ct);
-            var tools = await candidate.ListToolsAsync(cancellationToken: ct);
+            var discovered = await Catalog.DiscoverAsync(candidate, ct);
+            var allowed = new[] { definition.Tool }.Concat(definition.AdditionalTools ?? []).ToArray();
             if (candidate.ServerInfo?.Name != definition.ServerName || candidate.ServerInfo.Version != version ||
-                tools.Count != 1 || tools[0].Name != definition.Tool ||
-                tools[0].ProtocolTool.Annotations?.ReadOnlyHint != true ||
-                tools[0].ProtocolTool.OutputSchema is null ||
-                definition.Probe.EnumerateObject().Any(p =>
-                    !tools[0].JsonSchema.GetProperty("properties").TryGetProperty(p.Name, out var prop) ||
-                    prop.GetProperty("type").GetString() != "string"))
+                !allowed.Order().SequenceEqual(discovered.Select(t => t.Name).Order()) ||
+                discovered.Any(t => !t.ReadOnly || t.Output == null))
                 throw new InvalidDataException($"候选模块的 {definition.Tool} 契约不匹配。");
-            var worker = new ToolWorker(proc, candidate, definition, version);
-            await worker.ReadAsync(definition.Probe, ct);
+            var worker = new ToolWorker(proc, candidate, definition, version, discovered);
+            await worker.ReadAsync(definition.Tool, definition.Probe, ct);
             return worker;
         }
         catch
@@ -62,15 +60,13 @@ sealed class ToolWorker(Process process, McpClient client, ModuleDefinition defi
         }
     }
 
-    public async Task<JsonElement> ReadAsync(JsonElement args, CancellationToken ct)
+    public async Task<JsonElement> ReadAsync(string name, JsonElement args, CancellationToken ct)
     {
-        definition.CheckArguments(args);
-        var result = await client.CallToolAsync(definition.Tool,
-            args.EnumerateObject().ToDictionary(p => p.Name, p => (object?)p.Value.GetString()), cancellationToken: ct);
-        if (result.IsError == true || result.StructuredContent is not JsonElement content)
-            throw new InvalidDataException("工具未返回有效结果。");
-        definition.CheckResult(content, args, Info.Edition);
-        return content.Clone();
+        var tool = tools.Single(t => t.Name == name);
+        if (name == definition.Tool) definition.CheckArguments(args);
+        var data = await Catalog.InvokeAsync(client, tool, args, ct);
+        if (name == definition.Tool) definition.CheckResult(data, args, Info.Edition);
+        return data;
     }
 
     static async Task StopAsync(Process proc, McpClient? connection)

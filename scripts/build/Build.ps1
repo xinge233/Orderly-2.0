@@ -16,6 +16,8 @@ try {
     }
     dotnet restore framework/desktop --locked-mode
     dotnet publish framework/desktop -c Release --no-restore -o $out
+    dotnet restore framework/bridge --locked-mode
+    dotnet publish framework/bridge -c Release --no-restore -o $out
     pnpm install --frozen-lockfile --ignore-scripts
     pnpm run build --outDir "$out\ui"
     if (!$FrameworkOnly) {
@@ -28,6 +30,10 @@ try {
         foreach ($edition in 1,2) {
             dotnet publish modules/calendar/backend -c Release --no-restore "-p:Edition=$edition" -o "$out\modules\calendar\$edition.0"
         }
+        [void][IO.Directory]::CreateDirectory("$out/builtins")
+        Copy-Item modules/utility/module.json "$out/builtins/utility.json"
+        dotnet restore modules/utility/backend --locked-mode
+        dotnet publish modules/utility/backend -c Release --no-restore -o "$out/modules/utility/1.0"
         pnpm run build:calendar --outDir "$out\ui\extensions\calendar"
     }
     Copy-Item scripts/release/notices $out -Recurse
@@ -47,6 +53,8 @@ try {
     }
     if ($Test) {
         if (!$FrameworkOnly) {
+            dotnet restore tests/integration --locked-mode
+            dotnet run --no-restore -c Release --project tests/integration -- $out
             dotnet restore tests/mcp --locked-mode
             dotnet run --no-restore -c Release --project tests/mcp -- $out $Rounds
         }

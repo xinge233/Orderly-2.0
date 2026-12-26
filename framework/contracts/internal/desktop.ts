@@ -6,12 +6,13 @@ export interface Definition {
   description: string
   editions: string[]
   tool: string
+  additionalTools?: string[]
 }
 export interface Active { edition: string; generation: number; pid: number }
 export interface Request {
   version?: string
   tool?: string
-  args?: Record<string, string>
+  args?: Record<string, unknown>
   generation?: number
 }
 export interface Reply {
@@ -20,4 +21,23 @@ export interface Reply {
   definition: Definition | null
   data?: { module: Active; result: unknown }
   error?: string
+}
+
+export type Management = 'dashboard' | 'module' | 'connect' | 'reconnect' | 'disable' | 'remove' |
+  'grant' | 'invoke' | 'simulate' | 'cancel' | 'export' | 'revoke'
+export interface Route {
+  source: string
+  version: string
+  alias: string
+  allowed: boolean
+  builtin: boolean
+  tool: { name: string; description: string; input: Record<string,unknown>; output?: unknown; readOnly: boolean }
+}
+export interface Dashboard {
+  routes: Route[]
+  services: { id:string; kind:string; target:string; connected:boolean; changed:boolean }[]
+  modules: { id:string; title:string; description:string; current:Active|null; editions:string[] }[]
+  history: { time:string; caller:string; source:string; tool:string; status:string; fields:string[]; duration:number }[]
+  samples: Record<string,unknown>
+  sharing: { source:string; name:string; state:string } | null
 }

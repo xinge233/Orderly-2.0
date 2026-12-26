@@ -1,3 +1,4 @@
+@import './management.css';
 *{box-sizing:border-box}
 :root{font:14px "Segoe UI","Microsoft YaHei UI",sans-serif;color:#252636;--accent:#5545ce;--wash:#eeeefe;--muted:#727787;--line:#e8e9f0;font-variant-numeric:tabular-nums}
 button,select{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}

@@ -1,0 +1,17 @@
+.management{overflow-wrap:anywhere}
+.management input,.management textarea,.management select{font:inherit;min-width:0;border:1px solid var(--line);border-radius:9px;padding:10px 12px;color:inherit;background:white}
+.management input,.management textarea{width:100%}
+.management input:focus,.management textarea:focus{outline:2px solid var(--accent)}
+.management textarea,.management pre{font:13px/1.6 Consolas,monospace}
+.management textarea{resize:vertical;margin-top:9px}
+.management pre{background:#f6f7fb;white-space:pre-wrap;padding:12px;overflow:auto;max-height:280px;border-radius:8px}
+.management summary{color:var(--accent);cursor:pointer}
+.management .actions{margin:16px 0;flex-wrap:wrap}
+.management form{display:grid;gap:16px}
+.management form label{display:grid;grid-template-columns:92px 1fr}
+.tool-grid{display:grid;grid-template-columns:minmax(180px,30%) minmax(0,1fr);gap:20px}
+.tool-list button{width:100%;text-align:left;justify-content:space-between;margin:6px 0;padding:12px 10px}
+.tool-list .chosen{background:var(--wash);color:var(--accent)}
+.tool-list small,.audit small{margin-top:4px}
+.audit .row{padding:12px 0;border-bottom:1px solid var(--line)}
+.audit .row:last-child{border:0}

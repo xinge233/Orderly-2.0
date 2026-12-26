@@ -6,7 +6,7 @@ namespace Orderly.Runtime;
 // Trusted build inputs only. Never scan user-writable directories for manifests.
 public sealed record ModuleDefinition(int ApiVersion, string Id, string Title, string ViewLabel,
     string Description, string ServerName, string Executable, string[] Editions,
-    string Tool, JsonElement Probe, JsonElement Result)
+    string Tool, JsonElement Probe, JsonElement Result, string[]? AdditionalTools = null)
 {
     public static ModuleDefinition Load(string path)
     {

@@ -7,7 +7,7 @@ Set-Location $root
 function Test-SourceBoundary([string]$file, [string]$body) {
     $source = $body.Replace('\','/')
     if ($file -like 'framework/*') {
-        if ($source -match 'calendar|agenda|日程|(\.\./)+modules/') { return $false }
+        if ($source -match 'calendar|agenda|日程|utility_sum|utility_echo|orderly-utility|(\.\./)+modules/') { return $false }
         if ($file -like 'framework/backend/*' -and $source -match 'WebView2|System.Windows|/desktop/|/frontend/') { return $false }
         if ($file -like 'framework/contracts/public/*' -and $source -match '(\.\./)+internal/') { return $false }
     }
@@ -47,6 +47,8 @@ foreach ($case in $bad) {
 }
 $manifest = Get-Content modules/calendar/module.json -Raw | ConvertFrom-Json
 if (!(Test-BuiltinManifest $manifest) -or $manifest.id -cne 'calendar') { throw 'Invalid manifest' }
+$extra = Get-Content modules/utility/module.json -Raw | ConvertFrom-Json
+if (!(Test-BuiltinManifest $extra) -or $extra.id -cne 'utility' -or $extra.additionalTools -notcontains 'utility_sum') { throw 'Invalid utility manifest' }
 $manifest.executable = '../outside.exe'
 if (Test-BuiltinManifest $manifest) { throw 'Unsafe executable accepted' }
 

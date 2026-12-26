@@ -20,7 +20,15 @@ public sealed class ModuleRuntime(string root, ModuleDefinition definition) : IA
 
     public ActiveModule? Current { get { lock (gate) return active?.Worker.Info; } }
 
-    public async Task<Response> ReadAsync(JsonElement args, CancellationToken ct = default, long? generation = null)
+    internal (ActiveModule? Info, ToolContract[] Tools) Snapshot()
+    {
+        lock (gate) return (active?.Worker.Info, active?.Worker.Tools ?? []);
+    }
+
+    public Task<Response> ReadAsync(JsonElement args, CancellationToken ct = default, long? generation = null)
+        => InvokeAsync(definition.Tool, args, ct, generation);
+
+    internal async Task<Response> InvokeAsync(string name, JsonElement args, CancellationToken ct, long? generation)
     {
         Slot slot;
         lock (gate)
@@ -34,7 +42,7 @@ public sealed class ModuleRuntime(string root, ModuleDefinition definition) : IA
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
             deadline.CancelAfter(TimeSpan.FromSeconds(8));
-            var data = await slot.Worker.ReadAsync(args, deadline.Token);
+            var data = await slot.Worker.ReadAsync(name, args, deadline.Token);
             return new(slot.Worker.Info, data);
         }
         finally

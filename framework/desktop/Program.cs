@@ -24,10 +24,12 @@ sealed partial class Workbench : Window
 {
     const string Origin = "https://orderly.example/index.html";
     readonly WebView2 view = new();
+    readonly ToolHub hub = new();
+    readonly List<ModuleDefinition> extras = [];
     ModuleDefinition? definition;
     ModuleRuntime? runtime;
     object? Descriptor => definition is null ? null : new { definition.Id, definition.Title,
-        definition.ViewLabel, definition.Description, definition.Editions, definition.Tool };
+        definition.ViewLabel, definition.Description, definition.Editions, definition.Tool, definition.AdditionalTools };
     readonly bool smoke, measure, idle;
     readonly string output = Environment.GetEnvironmentVariable("ORDERLY_DIAGNOSTICS") ??
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Orderly2", "diagnostics");
@@ -62,7 +64,7 @@ sealed partial class Workbench : Window
             ev.Cancel = true;
             if (closing) return;
             closing = true;
-            try { if (runtime != null) await runtime.DisposeAsync(); }
+            try { await RevokeAsync(); await hub.DisposeAsync(); }
             catch (Exception ex) { Fail(ex); }
             finally
             {
@@ -94,10 +96,21 @@ sealed partial class Workbench : Window
             {
                 definition = ModuleDefinition.Load(manifest);
                 runtime = new ModuleRuntime(AppContext.BaseDirectory, definition);
+                hub.Register(definition.Id, runtime);
                 warmup = Task.Run(() => runtime.SwitchAsync(new(definition.Editions[0])));
             }
         }
         catch (Exception ex) { warmup = Task.FromException(ex); }
+        var extraPath = Path.Combine(AppContext.BaseDirectory, "builtins");
+        if (Directory.Exists(extraPath))
+        {
+            foreach (var path in Directory.GetFiles(extraPath, "*.json"))
+            {
+                var builtIn = ModuleDefinition.Load(path);
+                hub.Register(builtIn.Id, new ModuleRuntime(AppContext.BaseDirectory, builtIn));
+                extras.Add(builtIn);
+            }
+        }
         var home = smoke || measure || idle ? output : Environment.GetEnvironmentVariable("ORDERLY_HOME") ??
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Orderly2");
         var profile = Path.Combine(home, "webview");
@@ -129,7 +142,7 @@ sealed partial class Workbench : Window
 
     async void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        if (closing || e.Source != Origin || e.WebMessageAsJson.Length > 1024) return;
+        if (closing || e.Source != Origin || e.WebMessageAsJson.Length > 65536) return;
         int id = -1;
         string? op = null;
         try
@@ -147,38 +160,36 @@ sealed partial class Workbench : Window
                 }
                 return;
             }
-            Response? data = null;
+            object? data = null;
             if (op == "start")
             {
                 if (warmup != null) await warmup;
             }
-            else
+            else if (op is "switch" or "fault" or "unload" or "read")
             {
                 if (runtime == null || definition == null) throw new InvalidOperationException("没有可用的内置模块。");
                 switch (op)
                 {
-                    case "switch":
-                        await runtime.SwitchAsync(new(message.GetProperty("version").GetString()!));
-                        break;
-                    case "fault":
-                        await runtime.SwitchAsync(new(definition.Editions[0], DiagnosticMode.Incompatible));
-                        break;
+                    case "switch": await runtime.SwitchAsync(new(message.GetProperty("version").GetString()!)); break;
+                    case "fault": await runtime.SwitchAsync(new(definition.Editions[0], DiagnosticMode.Incompatible)); break;
                     case "unload": await runtime.SwitchAsync(null); break;
                     case "read":
-                        if (message.GetProperty("tool").GetString() != definition.Tool)
+                        var name = message.GetProperty("tool").GetString()!;
+                        if (name != definition.Tool && definition.AdditionalTools?.Contains(name) != true)
                             throw new InvalidOperationException("工具未开放。");
-                        data = await runtime.ReadAsync(message.GetProperty("args"),
-                            generation: message.GetProperty("generation").GetInt64());
+                        data = await hub.ExecuteAsync(definition.Id, name,
+                            message.GetProperty("generation").GetInt64().ToString(), message.GetProperty("args"));
                         break;
-                    default: throw new InvalidOperationException("不支持的操作。");
                 }
+                if (op != "read" && export?.Source == definition.Id) await RevokeAsync();
             }
+            else data = await ManageAsync(op, message);
             Send(new { id, data, current = runtime?.Current, definition = Descriptor });
         }
         catch (Exception ex)
         {
             if (op == "ready") { Fail(ex); return; }
-            Send(new { id, error = ex.Message, current = runtime?.Current, definition = Descriptor });
+            Send(new { id, error = SafeMessage(ex), current = runtime?.Current, definition = Descriptor });
         }
     }
 

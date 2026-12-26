@@ -47,10 +47,15 @@ sealed partial class Workbench
                 if (await web.ExecuteScriptAsync(condition) == "true") break;
                 if (i >= 160) throw new TimeoutException(condition);
             }
+            if (step.Capture is { } name && name.All(char.IsAsciiLetter))
+            {
+                using var shot = File.Create(Path.Combine(output, name + ".png"));
+                await web.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, shot);
+            }
         }
         File.WriteAllText(Path.Combine(output, "smoke.txt"), $"PASS {Path.GetFileName(scenario)} ({steps.Length} steps)");
         Close();
     }
 
-    sealed record Step(string? Click, Dictionary<string, int> Expect);
+    sealed record Step(string? Click, Dictionary<string, int> Expect, string? Capture);
 }

@@ -1,0 +1,14 @@
+{
+  "apiVersion": 1,
+  "id": "utility",
+  "title": "基础工具",
+  "viewLabel": "基础工具",
+  "description": "文本回显与整数求和，无需访问文件或网络。",
+  "serverName": "orderly-utility",
+  "executable": "Utility.exe",
+  "editions": ["1.0"],
+  "tool": "utility_echo",
+  "additionalTools": ["utility_sum"],
+  "probe": { "message": "hello" },
+  "result": { "message": "echo" }
+}

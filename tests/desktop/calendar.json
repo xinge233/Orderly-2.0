@@ -9,5 +9,16 @@
   {"click":"#unload","expect":{"#load":1,".entry":0}},
   {"click":"#load","expect":{"[data-edition='1.0']":1,"[role=alert]":0}},
   {"click":"#workspace","expect":{".entry":4}},
-  {"click":".entry","expect":{".extra":1}}
+  {"click":".entry","expect":{".extra":1}},
+  {"click":"#modules","expect":{".extra-load":1}},
+  {"click":".extra-load","expect":{".extra-unload":1}},
+  {"click":"#tools","expect":{"[data-tool]":3}},
+  {"click":"[data-tool='utility_sum']","expect":{"#run-tool":1}},
+  {"click":"#run-tool","expect":{"#tool-result":1,"[role=alert]":0},"capture":"tools"},
+  {"click":"#services","expect":{"#add-service":1}},
+  {"click":"#add-service","expect":{"#connection-form":1}},
+  {"click":"#history","expect":{".audit":1,".logs":1}},
+  {"click":"#modules","expect":{".extra-unload":1}},
+  {"click":".extra-unload","expect":{".extra-load":1}},
+  {"click":"#tools","expect":{"[data-tool]":1}}
 ]
