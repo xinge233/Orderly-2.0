@@ -6,9 +6,12 @@ using Orderly.Runtime;
 var dist = Path.GetFullPath(args[0]);
 if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
 var crash = args.Contains("--crash");
-var home = crash ? args[^1] : Path.Combine(Path.GetFullPath(".dev/tests"), Guid.NewGuid().ToString("N"));
-var dir = Directory.CreateDirectory(Path.Combine(home,"files")).FullName;
-var data = Path.Combine(home,"data");
+var seed = args.Contains("--appearance-fixture");
+var home = seed || crash ? args[^1] : Path.Combine(Path.GetFullPath(".dev/tests"), Guid.NewGuid().ToString("N"));
+if (seed && !Path.GetFullPath(home).StartsWith(Path.GetFullPath(".dev/tests/ui-"),StringComparison.OrdinalIgnoreCase))
+    throw new InvalidOperationException("Invalid fixture directory");
+var dir = Directory.CreateDirectory(seed ? Path.Join(home+"-fixtures","files") : Path.Combine(home,"files")).FullName;
+var data = seed ? home : Path.Combine(home,"data");
 Workspace Open() => new(data, dist);
 var hub = new ToolHub { Workspace = Open() };
 var ws = hub.Workspace;
@@ -35,6 +38,26 @@ string FileAt(string name) => Path.Combine(dir, name);
 string Read(string name) => File.ReadAllText(FileAt(name));
 void Write(string name, string body) => File.WriteAllText(FileAt(name), body);
 var batch = new { paths = new[] { "a.txt", "b.txt" }, action = "recycle" };
+if (seed)
+{
+    if (!Path.GetFullPath(home).StartsWith(Path.GetFullPath(".dev/tests/ui-"),StringComparison.OrdinalIgnoreCase)
+        || ws.History.Length!=0) throw new InvalidOperationException("Use an empty UI test profile.");
+    foreach (var path in new[]{"templates/global-theme/pine.orderly-theme","templates/module-theme/pine.orderly-theme",
+        "templates/global-theme/clock.orderly-theme"})
+        ws.InstallTheme(path,_=>true);
+    ws.AuthorizeRoot(dir);
+    foreach (var name in new[]{"工作清单.csv","书单.md","季度计划.pdf","设计笔记.txt"}) Write(name,"fixture");
+    var date=DateTime.Today;
+    int hour=9;
+    foreach(var title in new[]{"产品规划会","整理项目资料","晚间阅读"})
+    {
+        string Time(int h)=>date.AddHours(h).ToString("yyyy-MM-ddTHH:mm");
+        Confirm(await Plan("schedule_create",new {title,start=Time(hour),end=Time(hour+1),category="示例"}));
+        hour+=5;
+    }
+    await hub.DisposeAsync();
+    return;
+}
 if (crash)
 {
     ws.AfterTransfer = _ => Environment.Exit(73);
@@ -148,6 +171,27 @@ if (args.Contains("--live"))
         plan.GetProperty("detail").GetString()!.Contains("2032-01-01T09:00"), "live DeepSeek -> function -> validated local preview");
     ws.Cancel(plan.GetProperty("id").GetString()!);
 }
+var themeFile = Path.Join(home, "local.orderly-theme");
+void Theme(string extra) => File.WriteAllText(themeFile,
+    "{\"api\":1,\"id\":\"user-local\",\"base\":\"harbor\",\"version\":\"1.0.0\",\"title\":\"Local\"" + extra + "}");
+foreach(var extra in new[]{",\"api\":2",",\"entry\":\"x.js\"",",\"target\":\"../outside\"",",\"accent\":\"url()\""})
+{
+    Theme(extra);
+    await Reject(()=>Task.Run(()=>ws.InstallTheme(themeFile,_=>throw new Exception("prompted before validation"))),"unsafe or incompatible theme rejected");
+}
+Theme("");
+try { ws.InstallTheme(themeFile,_=>false);throw new Exception("denial ignored"); }
+catch(OperationCanceledException){Check(ws.Appearance().Installed.Length==0,"theme denied before registration");}
+ws.InstallTheme(themeFile,_=>true);
+var hash = ws.Appearance().Installed.Single().Hash;
+Theme(",\"program\":\"return { radius: 12 }\"");
+ws.InstallTheme(themeFile,s=>s.Contains(hash)&&s.Contains("JavaScript"));
+Check(ws.Appearance().Installed.Single().Hash!=hash && ws.Appearance(true).Installed.Length==0,"theme update reapproval and safe mode");
+ws.ChangeTheme("user-local","disableTheme",_=>true);
+Check(!ws.Appearance().Installed.Single().Enabled,"theme disabled");
+ws.ChangeTheme("user-local","enableTheme",_=>true);
+ws.ChangeTheme("user-local","removeTheme",_=>true);
+Check(ws.Appearance().Installed.Length==0,"theme removed");
 var fixture = Path.Combine(dist, "modules", "utility", "1.0");
 if (Directory.Exists(fixture))
 {

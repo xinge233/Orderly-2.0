@@ -1,0 +1,5 @@
+{
+  "id":"night", "title":"星野", "version":"1.0.0", "api":1, "base":"night",
+  "layout":"top","accent":"#abbfff","radius":12,
+  "slots":["banner","home","assistant","toolbar","floating"],"event":"reveal"
+}

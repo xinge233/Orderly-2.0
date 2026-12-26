@@ -39,7 +39,11 @@ MCP 日期版本、宿主公共接口、模块发行版本、视图契约和持�
 - [工作台桥](../../framework/contracts/internal/desktop.ts)仅用于桌面内部通信。管理指令不会进入模型工具清单。业务调用由后端转换为 MCP tools/call，参数为字符串字段对象，结构化结果按受信任清单中的约束检查。当前只支持单个只读工具，不实现任意 JSON Schema 解释器。
 - [日程视图绑定](../../modules/calendar/contracts/view.ts)向默认主题提供日期、条目、筛选和操作。主题只接收这些绑定。后端类型、TS 类型和清单目前分别维护，通过探针及桌面测试核对。签名、沙箱、动态安装与权限策略暂未实现。
 
-## P2 内置资源视图 v1
+## P3 内置业务和外观
+
+[Policy](../../framework/contracts/public/resources/Policy.cs) 定义内置业务策略和宿主之间的查询与提案。[Controller](../../framework/contracts/public/resource.ts) 接受 ResourceContext 并持有业务绑定，视图只接收 model。完整视图可以替换，控制器状态跨视图保留。[主题契约](../../framework/contracts/public/theme.ts) 规定包、用户偏好与预留桌面入口。[开发指南](../plugins/themes.md)列出受支持的安装字段和独立构建方式。
+
+## P2 内置资源视图 v1（历史）
 
 [ResourceContext](../../framework/contracts/public/resource.ts) 由宿主按来源注入。视图挂载返回释放函数。业务前端持有可变状态，再向默认主题传递 [日程绑定](../../modules/calendar/contracts/schedule.ts) 或 [文件绑定](../../modules/files/contracts/explorer.ts)。上下文只提供本模块动作、当前目录和打开原生目录选择的入口。未授权第三方脚本不能使用这一内置路径。
 

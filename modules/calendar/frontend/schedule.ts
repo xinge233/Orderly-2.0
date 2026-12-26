@@ -1,9 +1,8 @@
-import { createApp, h, onMounted, ref, computed } from 'vue'
+import { onMounted, ref, computed } from 'vue'
 import type { ResourceContext } from '../../../framework/contracts/public/resource'
 import type { EventData, Item, ScheduleBindings } from '../contracts/schedule'
-import View from '../themes/default/Schedule.vue'
 
-function bindings(context:ResourceContext):ScheduleBindings {
+export function bindings(context:ResourceContext):ScheduleBindings {
   const dateString=(d:Date)=>new Date(d.getTime()-60000*d.getTimezoneOffset()).toISOString().slice(0,10)
   const today=dateString(new Date())
   const day=ref(today), query=ref(''), category=ref(''), busy=ref(false), error=ref('')
@@ -13,6 +12,7 @@ function bindings(context:ResourceContext):ScheduleBindings {
   const conflicts=computed(()=>rows.value.filter(r=>r.key!==selected.value?.key && r.data.start<form.value.end && r.data.end>form.value.start))
   const fmt=(time:string)=>time.startsWith(day.value+'T')?time.slice(11):time.replace('T',' ')
   function edit(row?:Item){
+    if(editing.value&&!row&&!selected.value)return
     selected.value=row
     form.value=row?{...row.data}:empty()
     editing.value=true;error.value=''
@@ -41,13 +41,19 @@ function bindings(context:ResourceContext):ScheduleBindings {
   return { day, query, category, busy, error, rows, selected, editing, form, conflicts, fmt, edit, load, step, today }
 }
 
-export function mount(element:HTMLElement, context:ResourceContext){
-  const app=createApp({
-    setup(){
-      const model=bindings(context)
-      return ()=>h(View,{model})
-    }
-  })
-  app.mount(element)
-  return ()=>app.unmount()
+
+export const manifest = {
+  id:'schedule', version:'2.0', viewApi:1, tools:[1,1],
+  operations:['list','edit','delete','create'], summary:'今日安排', action:'新建安排',
+  defaultTitle:'日程列表', alternateTitle:'时间轴', event:'reveal', adaptTo:'night'
 }
+export async function summary(context:ResourceContext){
+  const date=new Date()
+  const day=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10)
+  const items=await context.call<Item[]>('list',{day})
+  return {count:items.length, empty:'今天还没有安排',lines:items.slice(0,3).map(i=>({label:i.data.title,detail:i.data.start.slice(11)}))}
+}
+export function quick(model:ScheduleBindings){ if(!model.editing.value)model.edit() }
+
+// A background edit invalidates the list, never the draft under review.
+export async function refresh(model:ScheduleBindings){ await model.load() }

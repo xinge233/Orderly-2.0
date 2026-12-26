@@ -32,6 +32,13 @@ sealed partial class Workbench
         if (steps.Length == 0) throw new InvalidDataException("测试场景为空。");
         foreach (var step in steps)
         {
+            if (step.Zoom is >= 1 and <= 2) view.ZoomFactor = step.Zoom;
+            if (step.Input != null)
+            {
+                var selector = JsonSerializer.Serialize(step.Input);
+                var value = JsonSerializer.Serialize(step.Value);
+                await web.ExecuteScriptAsync($"{{const el=document.querySelector({selector});el.focus();el.value={value};el.dispatchEvent(new Event('input',{{bubbles:true}}));el.dispatchEvent(new Event('change',{{bubbles:true}}))}}");
+            }
             if (step.Click != null)
             {
                 var target = JsonSerializer.Serialize(step.Click);
@@ -47,8 +54,28 @@ sealed partial class Workbench
                 if (await web.ExecuteScriptAsync(condition) == "true") break;
                 if (i >= 160) throw new TimeoutException(condition);
             }
+            if (step.Focus != null)
+            {
+                // --smoke is non-activating. Check document focus independently of Windows activation.
+                var focused = await web.ExecuteScriptAsync("document.activeElement?.id");
+                if (JsonSerializer.Deserialize<string>(focused) != step.Focus)
+                    throw new InvalidOperationException("焦点未保留，当前元素 " + focused);
+            }
+            if (step.CheckValue != null)
+            {
+                var selector = JsonSerializer.Serialize(step.CheckValue);
+                var actual = await web.ExecuteScriptAsync($"document.querySelector({selector})?.value");
+                if (JsonSerializer.Deserialize<string>(actual) != step.Value) throw new InvalidOperationException("草稿或选择未保留。");
+            }
+            if (step.Metrics)
+            {
+                using var proc = Process.GetCurrentProcess();
+                var ui = await web.ExecuteScriptAsync("({nodes:document.querySelectorAll('*').length, styles:document.querySelectorAll('link[data-view]').length,heap:performance.memory?.usedJSHeapSize,overflow:document.querySelector('.scroll').scrollWidth-document.querySelector('.scroll').clientWidth})");
+                File.AppendAllText(Path.Join(output,"appearance.jsonl"), JsonSerializer.Serialize(new { handles=proc.HandleCount, privateBytes=proc.PrivateMemorySize64, ui=JsonSerializer.Deserialize<JsonElement>(ui) })+Environment.NewLine);
+            }
             if (step.Capture is { } name && name.All(char.IsAsciiLetter))
             {
+                await Task.Delay(400);
                 using var shot = File.Create(Path.Combine(output, name + ".png"));
                 await web.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, shot);
             }
@@ -57,5 +84,6 @@ sealed partial class Workbench
         Close();
     }
 
-    sealed record Step(string? Click, Dictionary<string, int> Expect, string? Capture);
+    sealed record Step(string? Click, Dictionary<string, int> Expect, string? Capture, string? Input, string? Value,
+        string? CheckValue, string? Focus, double Zoom, bool Metrics);
 }

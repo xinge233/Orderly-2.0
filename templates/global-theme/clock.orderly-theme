@@ -1,0 +1,4 @@
+{
+  "api":1, "id":"user-clock", "title":"晨昏", "version":"1.0.0", "base":"harbor",
+  "program":"return {layout: screenInfo.width < 1050 ? 'top' : 'side', radius: 12, accent: screenInfo.hour < 12 ? '#11685e' : '#60427c'}"
+}

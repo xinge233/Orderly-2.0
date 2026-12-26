@@ -1,0 +1,4 @@
+{
+  "api":1, "id":"user-pine-gallery", "title":"松林画廊", "version":"1.0.0",
+  "target":"files", "base":"alternate", "match":"user-pine", "accent":"#174537", "radius":14
+}

@@ -1,15 +1,24 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
+const entries:Record<string,string>={
+  calendar:'modules/calendar/frontend/index.ts',
+  schedule:'modules/calendar/frontend/schedule.ts',
+  files:'modules/files/frontend/index.ts',
+  runtime:'scripts/build/vue-runtime.ts'
+}
+const shared={external:['vue'],output:{paths:{vue:'/runtime.js'}}}
 export default defineConfig(({mode}) => ({
-  define: ['calendar','schedule','files'].includes(mode) ? { 'process.env.NODE_ENV': JSON.stringify('production') } : {},
+  define: entries[mode] ? { 'process.env.NODE_ENV': JSON.stringify('production') } : {},
   plugins: [vue()],
   base: './',
   cacheDir: process.cwd() + '/.dev/cache/vite/' + mode,
   server: { fs: { allow: [process.cwd() + '/framework', process.cwd() + '/modules',
     process.cwd() + '/themes', process.cwd() + '/node_modules', process.cwd() + '/.dev/cache/vite'] } },
-  build: ['calendar','schedule','files'].includes(mode) ? {
+  build: entries[mode] ? {
     outDir: '.dev/build/'+mode+'-ui',
-    lib: { entry: mode==='calendar'?'modules/calendar/frontend/index.ts':mode==='schedule'?'modules/calendar/frontend/schedule.ts':'modules/files/frontend/index.ts', formats: ['es'], fileName: () => 'view.js', cssFileName: 'view' }
-  } : { outDir: process.cwd() + '/.dev/build/workbench' }
+    emptyOutDir:false,
+    rollupOptions:['schedule','files'].includes(mode)?shared:{},
+    lib: { entry: entries[mode], formats: ['es'], fileName: () => mode==='runtime'?'runtime.js':'view.js', cssFileName: 'view' }
+  } : { outDir: process.cwd() + '/.dev/build/workbench',rollupOptions:mode==='production'?shared:{} }
 }))

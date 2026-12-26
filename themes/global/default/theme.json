@@ -1,0 +1,5 @@
+{
+  "id":"harbor", "title":"晴川", "version":"1.0.0", "api":1, "base":"harbor",
+  "layout":"side","accent":"#11685e","radius":18,
+  "slots":["banner","assistant","home","toolbar","floating"],"event":"reveal"
+}

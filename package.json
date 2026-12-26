@@ -8,7 +8,7 @@
     "dev:calendar": "vite modules/calendar/frontend/preview --config vite.config.ts --host 127.0.0.1",
     "build": "vue-tsc --noEmit -p framework/frontend && vite build framework/frontend --config vite.config.ts",
     "build:calendar": "vue-tsc --noEmit -p modules/calendar/frontend && vite build --config vite.config.ts --mode calendar",
-    "preview:build": "vite build modules/calendar/frontend/preview --config vite.config.ts"
+    "preview:build": "vite build modules/calendar/frontend/preview --config vite.config.ts --mode isolated"
   },
   "dependencies": {
     "@lucide/vue": "1.96.0",

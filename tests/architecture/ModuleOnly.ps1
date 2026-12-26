@@ -24,7 +24,7 @@ try {
         dotnet build "modules/$module/backend/logic" --no-restore -c Release
     }
     Copy-SourceSubset "$fixture/ui" @('modules/calendar/frontend','modules/calendar/themes/default',
-        'modules/calendar/contracts/view.ts','modules/calendar/contracts/schedule.ts','modules/files/contracts','modules/files/frontend','modules/files/themes/default','themes/global/default','framework/contracts/public',
+        'modules/calendar/contracts/view.ts','modules/calendar/contracts/schedule.ts','modules/files/contracts','modules/files/frontend','modules/files/themes/default','themes/modules','scripts/build/Views.mjs','themes/global/default','framework/contracts/public',
         'package.json','pnpm-lock.yaml','vite.config.ts')
     Set-Location "$fixture/ui"
     pnpm install --frozen-lockfile --ignore-scripts
@@ -32,8 +32,10 @@ try {
     pnpm exec vue-tsc --noEmit -p modules/files/frontend
     pnpm exec vite build --config vite.config.ts --mode files
     pnpm exec vite build --config vite.config.ts --mode schedule
+    pnpm exec vue-tsc --noEmit -p themes/modules
+    node scripts/build/Views.mjs "$fixture/ui/.dev/build"
     pnpm run preview:build --outDir "$fixture/ui/.dev/build/preview"
-    foreach ($asset in 'calendar-ui/view.js','calendar-ui/view.css','files-ui/view.js','schedule-ui/view.js','preview/index.html') {
+    foreach ($asset in 'calendar-ui/view.js','calendar-ui/view.css','files-ui/view.js','schedule-ui/view.js','extensions/files/alternate/view.js','extensions/schedule/alternate/view.js','preview/index.html') {
         if (!(Test-Path ".dev/build/$asset")) { throw "Missing asset: $asset" }
     }
     if (Select-String -Quiet -SimpleMatch 'process.env.NODE_ENV' .dev/build/calendar-ui/view.js) {

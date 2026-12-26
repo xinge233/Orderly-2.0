@@ -1,0 +1,100 @@
+PASS ProviderCases: function/text 声明、调用、回填与严格拒绝
+PASS simultaneous modules, multi-tool, schema, cancellation, view / rule / model parity, audit
+PASS stdio duplicate names, default deny, explicit grant, no re-export, reconnect, disable, remove
+PASS Streamable HTTP loopback server, plaintext token refusal, in-flight revoke, contract changes, cleartext remote refusal
+PASS raw MCP bridge, identity check, selective list/call, stale model and grant, revoke, replay, unload
+PASS 17 private tools, model deny by default
+PASS reject forged confirmation
+PASS preview has no effect
+PASS deny
+PASS no replay
+PASS interval overlap
+PASS stale revision
+PASS undo advances revision
+PASS revoke during confirmation
+PASS recover deleted record
+PASS no root
+PASS path boundary
+PASS path boundary
+PASS path boundary
+PASS path boundary
+PASS path boundary
+PASS path boundary
+PASS path boundary
+PASS hash duplicates
+PASS hard link refused
+PASS directory junction refused
+PASS overwrite
+PASS restore backup
+PASS file changed since preview
+PASS protect edits on undo
+PASS root revoked
+PASS batch interruption
+PASS reverse partial changes
+PASS collision on compensation
+PASS uncertainty preserves external changes
+PASS block writes until reconciled
+PASS reconcile after conflict removed
+PASS protect non-empty directory
+PASS recursive filters
+PASS batch move and undo
+PASS cooperative cancellation compensation
+PASS no automatic high risk writes
+PASS explicit low-risk UI automation
+PASS model does not inherit UI automation
+PASS unsafe or incompatible theme rejected
+PASS unsafe or incompatible theme rejected
+PASS unsafe or incompatible theme rejected
+PASS unsafe or incompatible theme rejected
+PASS theme denied before registration
+PASS theme update reapproval and safe mode
+PASS theme disabled
+PASS theme removed
+PASS reject unsafe package
+PASS reject unsafe package
+PASS reject unsafe package
+PASS declarative card
+PASS reactivation and uninstall
+PASS native denied before launch
+PASS installed tools not delegated
+PASS failed candidate
+PASS failed upgrade retains previous MCP worker
+PASS hot replacement renews generation
+PASS revoke package routes
+PASS hard exit between rename and checkpoint
+PASS restart recovery and stale confirmation
+PASS additive data migration
+PASS old layout cannot silently downgrade
+PASS invalid arguments, time, mismatched echo and stale generation rejected
+PASS 2025-11-25 discovery, list, query, invalid date
+PASS 2026-07-28 discovery, list, query, invalid date
+PASS missing executable preserved current route
+PASS rejected incompatible candidate; same worker still serving
+PASS concurrent old and new reads
+PASS swaps=4 medianMs=437.8 p95Ms=538.3 maxMs=538.3 unload=ok
+PASS load/unload cycles=4
+PASS calendar.json (33 steps)
+PASS calendar.json (33 steps)
+PASS portable Orderly-2.0-P3-win-x64-20261226-235255.zip 245DD41A5390AE73502BAC41FD66898965EFF086EAE3CEF7D300BA1CE1805118
+PASS empty.json (4 steps)
+PASS isolated framework build and startup
+PASS isolated server, view and preview builds
+PASS standalone theme preview bundle
+PASS isolated failure missing
+PASS isolated failure incompatible
+PASS isolated failure throws
+PASS isolated failure controller
+PASS lock, explicit default, matching, ambiguity, last selection, disable memory, compatibility, contrast
+PASS schedule contract fixture UI 1 / tool API 1 accepted
+PASS schedule contract fixture UI 1 / tool API 2 blocked
+PASS schedule contract fixture UI 2 / tool API 1 accepted
+PASS schedule contract fixture UI 2 / tool API 2 accepted
+PASS files contract fixture UI 1 / tool API 1 accepted
+PASS files contract fixture UI 1 / tool API 2 blocked
+PASS files contract fixture UI 2 / tool API 1 accepted
+PASS files contract fixture UI 2 / tool API 2 accepted
+PASS appearance.json (130 steps)
+PASS restart.json (4 steps)
+PASS matrix.json (45 steps)
+PASS safe.json (2 steps)
+PASS switching 100 times, preserved draft, focus, file selection, persistent override, safe mode and scale

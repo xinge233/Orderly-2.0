@@ -3,7 +3,7 @@ $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $app = "$root/output/app"
 if (!(Test-Path "$app/runtime/dotnet.exe")) { throw 'Build with -Portable first.' }
 $release = [IO.Directory]::CreateDirectory("$root/output/release")
-$name = "Orderly-2.0-P2-win-x64-$(Get-Date -Format yyyyMMdd-HHmmss)"
+$name = "Orderly-2.0-P3-win-x64-$(Get-Date -Format yyyyMMdd-HHmmss)"
 $archive = "$release/$name.zip"
 $zip = [IO.Compression.ZipFile]::Open($archive, 'Create')
 try {

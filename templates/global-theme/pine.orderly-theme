@@ -1,0 +1,4 @@
+{
+  "api":1, "id":"user-pine", "title":"松林", "version":"1.0.0",
+  "base":"harbor", "layout":"top","slots":["home","assistant","banner"], "accent":"#225935", "radius":8
+}

@@ -1,0 +1,14 @@
+.layout[data-tone=night]{
+ color-scheme:dark;--ink:#edf2ff;--muted:#b4c2dd;--surface:#1b253b;--ground:#111a2d;
+ --panel:#243451;--wash:#293b5a;--hover:#2b3851;--line:#354760;--on-accent:#0f1727
+}
+.layout[data-tone=night] header{background:var(--ground)}
+.layout[data-tone=night] .skin-select{background:var(--surface)}
+.layout[data-tone=night] .brand .mark{border-radius:50%;box-shadow:0 0 19px #9d9cff36}
+.layout[data-tone=night] nav button.active{box-shadow:inset 0 -2px 0 var(--accent)}
+.layout[data-tone=night] .flare{height:3px;background:linear-gradient(90deg,transparent 0%,#cad4ff 33%,#abdbff 36%,transparent 40%);animation:streak calc(2 * var(--speed)) ease-out both}
+@keyframes streak{0%{opacity:0;transform:translateX(-25%)}50%{opacity:1}100%{opacity:0;transform:translateX(45%)}}
+.layout[data-tone=night] .scroll{background:radial-gradient(ellipse at 70% -40%,#203252,transparent 72%)}
+.layout[data-tone=night].contrast{--ink:#fff;--muted:#fff;--line:#eee;--wash:#222;--surface:#000;--ground:#000;--hover:#333}
+.layout[data-tone=night].contrast .scroll{background:#000}
+.layout[data-tone=night] [role=alert]{color:#ffdcc7;background:#4a2927}

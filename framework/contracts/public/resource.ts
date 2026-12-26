@@ -4,6 +4,16 @@ export interface ResourceContext {
   call<T>(operation:string, args?:Record<string,unknown>):Promise<T>
   chooseRoot():Promise<void>
 }
-export interface ResourceView {
-  mount(element:HTMLElement, context:ResourceContext):()=>void
+export interface SummaryCard {
+  count:number
+  empty:string
+  lines:{label:string;detail:string}[]
+}
+export interface Controller<T> {
+  manifest:{id:string;version:string;viewApi:number;tools:number[];operations:string[]
+    defaultTitle:string; alternateTitle:string;summary:string;action:string;event?:string;adaptTo?:string}
+  bindings(context:ResourceContext):T
+  summary?(context:ResourceContext):Promise<SummaryCard>
+  quick?(model:T):void
+  refresh?(model:T):Promise<void>
 }

@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
+import { House, Palette, PanelLeft, Moon, Sun, Layers, ChevronDown } from '@lucide/vue'
+import { initialize, release, generation, skin, layout, dark, reduce, profiles, pending,
+  variables, warning, options, safe, other, slots, switchTo, setPreset, controllers, floating } from './appearance/manager'
+import { requestAction, pulse } from './appearance/slots'
+import Home from './appearance/Home.vue'
+import Settings from './appearance/Settings.vue'
+import {previewFeatures} from './appearance/preview'
 import Desk from './Desk.vue'
 import type { Feature } from '../../contracts/internal/desktop'
 import { Clock3, FolderOpen, Sparkles, ShieldCheck, ArchiveRestore, PackageOpen } from '@lucide/vue'
@@ -21,9 +28,16 @@ const pages = [
   {id:'access',name:'权限设置',icon:ShieldCheck},
   {id:'packages',name:'扩展安装',icon:PackageOpen}
 ]
+const ordered=computed(()=>{
+  const weight=(id:string)=>{const i=options.value.navOrder?.indexOf(id)??-1;return i<0?100:i}
+  return [...features.value].sort((a,b)=>weight(a.id)-weight(b.id))
+})
 const nav = computed(() => [
-  ...features.value.map(f=>({id:f.id,name:f.label,icon:f.kind==='filesystem'?FolderOpen:Clock3})),
-  ...(!preview ? pages : []),
+  {id:'home',name:'首页',icon:House},
+  ...ordered.value.map(f=>({id:f.id,name:f.label,icon:f.kind==='filesystem'?FolderOpen:Clock3})),
+  ...(!preview ? pages.slice(0,2) : []),
+  {id:'appearance',name:'外观设置',icon:Palette},
+  ...(!preview ? pages.slice(2) : []),
   {id:'workspace', name:definition.value?'只读示例':'工作台', icon:PanelsTopLeft},
   {id:'modules', name:'模块管理', icon:Blocks},
   {id:'tools', name:'工具目录', icon:Wrench},
@@ -114,7 +128,9 @@ async function invoke(op: Operation) {
       const reply = await send(op,op === 'switch' ? {version:target.value} : {})
       if(op==='start'){
         features.value = reply.features ?? []
-        page.value = features.value[0]?.id ?? 'workspace'
+        if(preview)features.value=await previewFeatures().catch(()=>[])
+        await initialize(features.value)
+        page.value = features.value.length ? 'home' : 'workspace'
       }
       definition.value = reply.definition
       current.value = reply.current
@@ -132,36 +148,105 @@ async function invoke(op: Operation) {
   if (op === 'start' && !error.value) { await nextTick(); requestAnimationFrame(ready) }
 }
 
-onMounted(() => invoke('start'))
-onBeforeUnmount(detach)
+const expanded=ref(false)
+const direct=computed(()=>layout.value==='top'?nav.value.slice(0,features.value.length+4):nav.value)
+const viewport=ref<HTMLElement>()
+const positions=new Map<string,number>()
+const focused=new Map<string,string>()
+const sleeping=ref(document.hidden)
+function visibility(){sleeping.value=document.hidden}
+function go(id:string,action='open'){
+  if(!nav.value.some(n=>n.id===id))return
+  expanded.value=false
+  if(controllers.value[id])requestAction(id,action)
+  page.value=id
+}
+const desktopEntry=floating(go)
+defineExpose({desktopEntry})
+function closeMenu(e:FocusEvent){
+  if(!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node|null))expanded.value=false
+}
+function shortcut(e:KeyboardEvent){
+  if(e.key==='Escape')expanded.value=false
+  if(e.ctrlKey&&e.key.toLowerCase()==='k'&&!preview){
+    e.preventDefault()
+    go('assistant')
+    void nextTick(()=>document.getElementById('prompt')?.focus())
+  }
+}
+function remember(e:FocusEvent){
+  const el=e.target as HTMLElement
+  if(el.id)focused.set(page.value,el.id)
+}
+watch(page,async(current,old)=>{
+  positions.set(old,viewport.value?.scrollTop??0)
+  await nextTick()
+  if(viewport.value)viewport.value.scrollTop=positions.get(current)??0
+  const target=document.getElementById(focused.get(current)??'')
+  if(target?.isConnected)target.focus({preventScroll:true})
+  document.getElementById(current)?.scrollIntoView({block:'nearest',inline:'nearest'})
+})
+onMounted(()=>{
+  document.addEventListener('visibilitychange',visibility)
+  window.addEventListener('keydown',shortcut)
+  void invoke('start')
+})
+onBeforeUnmount(()=>{
+  document.removeEventListener('visibilitychange',visibility)
+  window.removeEventListener('keydown',shortcut)
+  detach();release()
+})
 </script>
 
 <template>
-<div class="layout" :aria-busy="busy">
+<div class="layout" :style="variables" :data-tone="skin.base" :data-layout="layout" :data-revision="generation"
+     :class="{compact:options.compact,wide:options.wide,collapsed:options.collapse,still:reduce,asleep:sleeping,
+              contrast:profiles.contrast,large:profiles.scale>=150}" :aria-busy="busy||pending">
   <aside>
-    <div class="brand">
-      <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-        <rect width="36" height="36" rx="11" fill="#5144cc"/>
-        <path d="M8 13 18 7l10 6-10 6z" fill="white"/>
-        <path d="m8 18 10 6 10-6M8 23l10 6 10-6" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <b>归序</b><span>2.0</span>
+    <button class="brand" aria-label="归序首页" @click="go('home')">
+      <span class="mark"><Layers :size="22"/></span>
+      <b>归序</b><span class="edition">2.0</span>
+    </button>
+    <nav aria-label="主导航">
+      <template v-for="n in direct" :key="n.id">
+        <span class="caption" v-if="n.id==='home'">工作空间</span>
+        <span class="caption" v-if="n.id==='appearance'">管理</span>
+        <span class="caption" v-if="n.id==='workspace'">开发与服务</span>
+        <button :id="n.id" :class="{active:n.id===page}" :aria-label="n.name" :title="n.name"
+          :aria-current="n.id===page?'page':undefined" @click="go(n.id)">
+          <component :is="n.icon" :size="17"/><span>{{n.name}}</span>
+        </button>
+      </template>
+    </nav>
+    <div v-if="layout==='top'" class="more" @focusout="closeMenu">
+      <button id="more" class="border" :aria-expanded="expanded" @click="expanded=!expanded">更多<ChevronDown :size="14"/></button>
+      <div v-if="expanded" class="menu">
+        <button v-for="n in nav.slice(direct.length)" :key="n.id" :id="n.id" @click="go(n.id)">
+          <component :is="n.icon" :size="16"/>{{n.name}}
+        </button>
+      </div>
     </div>
-    <p class="caption">工作空间</p>
-    <nav><button v-for="n in nav" :key="n.id" :id="n.id" :class="{active:n.id===page}" @click="page=n.id">
-      <component :is="n.icon" :size="18"/>{{n.name}}
-    </button></nav>
-    <div class="bottom"><Monitor :size="17"/><div>{{preview?'浏览器预览':'本地工作台'}}<small>{{preview?'模拟数据':'Windows · P2'}}</small></div></div>
+    <div class="bottom"><i></i><span>{{preview?'模拟预览':'本地工作台'}}</span></div>
   </aside>
-
   <main>
     <header>
-      <span>工作空间</span><ChevronRight :size="14"/><strong>{{nav.find(n=>n.id===page)?.name}}</strong>
+      <button class="icon" aria-label="折叠或展开导航" @click="setPreset({collapse:!options.collapse})"><PanelLeft :size="17"/></button>
+      <span class="crumb">工作空间</span><ChevronRight class="crumb" :size="14"/><strong>{{nav.find(n=>n.id===page)?.name}}</strong>
       <div class="spacer"></div>
-      <span class="sample">{{preview?'模拟预览':page==='workspace'?'示例数据':'本机工作区'}}</span>
+      <span v-if="safe" class="tag">安全外观</span>
+      <span v-else-if="page==='workspace'||preview" class="sample">示例数据</span>
       <button v-if="page==='workspace'" class="icon refresh" title="刷新视图" :disabled="busy||!current" @click="invoke('read')"><RefreshCw :class="{spin:busy}" :size="16"/></button>
+      <button v-if="!preview&&slots.includes('toolbar')" class="command" @click="go('assistant')"><Sparkles :size="15"/>助手 <kbd>Ctrl K</kbd></button>
+      <button id="toggle-tone" @mousedown.prevent class="icon" :aria-label="'切换到'+other.title" :disabled="pending" @click="switchTo(other.id)">
+        <component :is="dark?Sun:Moon" :size="18"/>
+      </button>
+      <button class="skin-select" @click="go('appearance')"><i></i>{{skin.title}}<ChevronDown :size="13"/></button>
+      <span class="flare" aria-hidden="true" v-if="pulse&&!reduce" :key="pulse"></span>
     </header>
-    <div class="scroll">
+    <div class="scroll" ref="viewport" @focusin="remember">
+      <div v-if="warning" role="alert">{{warning}}<button class="icon" aria-label="关闭提示" @click="warning=''"><X :size="16"/></button></div>
+      <Home v-if="page==='home'" :features="ordered" @navigate="go"/>
+      <Settings v-if="page==='appearance'" :features="ordered"/>
       <div v-if="error" role="alert"><CircleAlert :size="17"/>{{error}}<button class="icon" aria-label="关闭提示" @click="error=''"><X :size="16"/></button></div>
       <div v-show="page==='workspace'" ref="container"></div>
       <section v-if="page==='workspace' && !current && !busy" class="panel">
@@ -190,8 +275,11 @@ onBeforeUnmount(detach)
         </article>
         </template>
       </section>
-      <Desk v-if="activeFeature || pages.some(p=>p.id===page)" :key="page" :page="page" :feature="activeFeature" />
-      <Management v-else-if="page!=='workspace'" :key="page" :page="page" :revision="current?.generation" />
+      <KeepAlive>
+        <Desk v-if="activeFeature || page==='assistant'" :key="page" :page="page" :feature="activeFeature" />
+      </KeepAlive>
+      <Desk v-if="pages.slice(1).some(p=>p.id===page)" :key="page" :page="page"/>
+      <Management v-if="['modules','history','services','tools'].includes(page)" :key="page" :page="page" :revision="current?.generation" />
       <section v-if="page==='history'" class="panel">
         <h2>工作台操作</h2><p>本次启动的最近 100 条操作，关闭后清空。</p>
         <article class="logs"><div class="row" v-for="(l,i) in log" :key="i">

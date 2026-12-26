@@ -2,9 +2,9 @@
 
 归序是一款本地优先的 Windows 个人工作流应用。旧版见 [Orderly](https://github.com/xinge233/Orderly)。
 
-**P2 · 本地工作区**　日程与文件管理支持预览、确认和撤销，DeepSeek 可按授权生成工具调用。支持本地扩展包热安装。首次使用请阅读[使用指南与安全边界](docs/roadmap/p2.md)和[实测记录](docs/testing/p2/README.md)。
+**P3 · 工作台与两级主题**　切换晴川和星野时，日程和文件管理可以自动更换视图，也可以按模块锁定或记住每套搭配。参看[使用与恢复](docs/roadmap/p3.md)、[开发主题](docs/plugins/themes.md)和[桌面实测](docs/testing/p3/README.md)。
 
-![归序本地工作区](docs/testing/p2/schedule.png)
+![晴川工作台](docs/testing/p3/day.png)
 
 ## 在 Windows x64 运行
 
@@ -17,9 +17,11 @@ pwsh -File scripts/build/Build.ps1 -Portable -Test
 pwsh -File scripts/start/Start.ps1
 ```
 
-程序位于 `output/app`，分发包位于 `output/release`。在「模块管理」切到 v2.0，返回「只读示例」可看到新增的晚间复盘。测试不兼容版本后，原版本应继续响应。选择「运行记录」查看本次操作和耗时。
+程序位于 `output/app`，分发包位于 `output/release`。打开日程，输入未提交的标题，再点顶栏月亮图标体验[星野](docs/testing/p3/night.png)与[时间轴](docs/testing/p3/river.png)。
 
-要体验 P2，先新建日程并尝试撤销。文件管理需要选择独立目录。智能助手读取进程环境变量 `DEEPSEEK_API_KEY`，首次调用前需要在「权限设置」中允许模型使用对应工具。
+在「模块管理」切到 v2.0，返回「只读示例」可看到新增的晚间复盘。测试不兼容版本后，原版本应继续响应。选择「运行记录」查看本次操作和耗时。
+
+[本地工作区与安全边界](docs/roadmap/p2.md)　先新建日程并尝试撤销。文件管理需要选择独立目录。智能助手读取进程环境变量 `DEEPSEEK_API_KEY`，首次调用前需要在「权限设置」中允许模型使用对应工具。
 
 要体验 P1，在「模块管理」加载「基础工具」，进入「工具目录」运行 `utility_sum`。也可选择两种模拟模型入口。添加外部服务前请核验程序与目标，stdio 服务将以当前用户权限运行。
 

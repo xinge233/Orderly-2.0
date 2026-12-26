@@ -14,7 +14,7 @@ static class Program
     static void Main(string[] args)
     {
         var app = new Application();
-        var main = new Workbench(args.Contains("--smoke"), args.Contains("--measure"), args.Contains("--idle"));
+        var main = new Workbench(args.Contains("--smoke"), args.Contains("--measure"), args.Contains("--idle"), args.Contains("--safe-mode"));
         app.Run(main);
         Environment.ExitCode = main.Result;
     }
@@ -32,14 +32,35 @@ sealed partial class Workbench : Window
     object? Descriptor => definition is null ? null : new { definition.Id, definition.Title,
         definition.ViewLabel, definition.Description, definition.Editions, definition.Tool, definition.AdditionalTools };
     readonly bool smoke, measure, idle;
+    bool safeMode;
     readonly string output = Environment.GetEnvironmentVariable("ORDERLY_DIAGNOSTICS") ??
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Orderly2", "diagnostics");
     bool done, closing, sampled;
     Task? warmup;
     public int Result { get; private set; }
 
-    public Workbench(bool smoke, bool measure, bool idle)
+    public Workbench(bool smoke, bool measure, bool idle, bool safeMode)
     {
+        this.safeMode = safeMode;
+        PreviewKeyDown += (_, e) => {
+            if (e.Key == System.Windows.Input.Key.F12 && System.Windows.Input.Keyboard.Modifiers ==
+                (System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift))
+            {
+                e.Handled = true;
+                if (view.CoreWebView2 != null && !changing && Approve("以安全模式重新加载内置外观？未保存的表单会丢失。已安装的外观将暂停。"))
+                {
+                    this.safeMode = true;
+                    hub.Workspace!.Preferences(null);
+                    view.Reload();
+                }
+            }
+        };
+        StateChanged += (_,_) =>
+        {
+            if (!closing && view.CoreWebView2?.Source == Origin)
+                _ = view.CoreWebView2.ExecuteScriptAsync(WindowState == WindowState.Minimized
+                    ? "document.body.classList.add('minimized')" : "document.body.classList.remove('minimized')");
+        };
         this.smoke = smoke;
         this.measure = measure;
         this.idle = idle;

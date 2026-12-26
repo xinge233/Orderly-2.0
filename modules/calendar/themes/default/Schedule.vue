@@ -55,7 +55,9 @@ const { day, query, category, busy, error, rows, selected, editing, form, confli
 .event{width:100%;display:grid;grid-template-columns:auto 1fr auto;text-align:left;gap:16px;padding:19px 16px;border:1px solid var(--line);border-left:4px solid var(--accent);margin-bottom:10px}
 .event time{color:var(--accent);font-weight:600}
 .event small{margin-top:5px;white-space:pre-wrap}
-.editor{display:grid;gap:14px;padding:22px;border-radius:16px;background:#f6f7fb;align-content:start}
+.editor{display:grid;gap:14px;padding:22px;border-radius:16px;background:var(--surface,#f6f7fb);align-content:start}
 .editor label{justify-content:space-between}
 .editor label input{width:80%}
+.event{background:var(--surface);color:var(--ink)}.editor,.event{border-radius:var(--radius)}
+@container (max-width:640px){.columns.editing{grid-template-columns:1fr}.editor{grid-row:1}}
 </style>

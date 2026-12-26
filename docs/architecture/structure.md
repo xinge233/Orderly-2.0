@@ -42,6 +42,12 @@ main/
 
 前端通过受控桥请求框架服务。后端决定权限，注册工具、监督进程并记录结果。模块后端按 MCP 接收业务调用，模块界面只拿授权上下文。主题根据绑定渲染。框架不引用业务类型，模块不引用框架私有类，模块之间不共享内部代码或私有数据。部署形态与依赖方向不同，宿主可以在运行时发现模块而无需在编译时认识它。
 
+## P2.5 和 P3 新增入口
+
+- [公共策略接口](../../framework/contracts/public/resources/Policy.cs)连接 modules 下各自的 backend/logic 与宿主执行器。内置日程和文件管理通过同一进程内的可信程序集提供业务策略。外部工具仍通过 MCP 进程或网络接入。
+- [主题存储](../../framework/backend/appearance/ThemeStore.cs)验证包与保存偏好。[外观管理](../../framework/frontend/src/appearance/manager.ts)组织切换，[解析规则](../../framework/frontend/src/appearance/resolve.ts)选择每个模块的视图。
+- [全局主题](../../themes/global/index.ts)绑定布局与场景。默认模块视图在 modules 下的 themes/default。额外视图在 themes/modules 下。详见[开发指南](../plugins/themes.md)。
+
 ## P1 新增入口
 
 - framework/backend 下的 tools、execution、ai 和 mcp 负责契约、执行、模型适配与协议连接。原有生命周期监管继续负责内置服务的切换与排空。

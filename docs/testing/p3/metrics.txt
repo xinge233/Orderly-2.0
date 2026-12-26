@@ -1,0 +1,16 @@
+{"handles":788,"privateBytes":93503488,"ui":{"heap":4349634,"nodes":361,"overflow":0,"styles":2}}
+{"handles":788,"privateBytes":90476544,"ui":{"heap":5201142,"nodes":341,"overflow":0,"styles":2}}
+{"handles":788,"privateBytes":87478272,"ui":{"heap":6262680,"nodes":341,"overflow":0,"styles":2}}
+{"handles":788,"privateBytes":86962176,"ui":{"heap":7272186,"nodes":341,"overflow":0,"styles":2}}
+{"handles":788,"privateBytes":87101440,"ui":{"heap":7049080,"nodes":341,"overflow":0,"styles":2}}
+{"handles":790,"privateBytes":89837568,"ui":{"heap":4531814,"nodes":341,"overflow":0,"styles":2}}
+{"handles":790,"privateBytes":89980928,"ui":{"heap":6564228,"nodes":341,"overflow":0,"styles":2}}
+{"handles":790,"privateBytes":90828800,"ui":{"heap":4274999,"nodes":341,"overflow":0,"styles":2}}
+{"handles":790,"privateBytes":90206208,"ui":{"heap":6377764,"nodes":341,"overflow":0,"styles":2}}
+{"handles":795,"privateBytes":92680192,"ui":{"heap":4602887,"nodes":341,"overflow":0,"styles":2}}
+{"handles":795,"privateBytes":92688384,"ui":{"heap":6703463,"nodes":341,"overflow":0,"styles":2}}
+{"handles":795,"privateBytes":92717056,"ui":{"heap":4506009,"nodes":479,"overflow":0,"styles":2}}
+{"handles":795,"privateBytes":92717056,"ui":{"heap":4508247,"nodes":479,"overflow":0,"styles":2}}
+{"handles":795,"privateBytes":93499392,"ui":{"heap":4509379,"nodes":479,"overflow":0,"styles":2}}
+{"handles":795,"privateBytes":93499392,"ui":{"heap":4510511,"nodes":479,"overflow":0,"styles":2}}
+{"handles":795,"privateBytes":93499392,"ui":{"heap":4511643,"nodes":479,"overflow":0,"styles":2}}

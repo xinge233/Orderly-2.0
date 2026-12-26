@@ -9,7 +9,7 @@ namespace Orderly.Runtime;
 
 public sealed record ActionSpec(string Op, string Description, string[] Parameters);
 public sealed record Feature(string Id, string Label, string Kind, int DataVersion, ActionSpec[] Actions,
-    Dictionary<string, string>? Fields);
+    Dictionary<string, string>? Fields, int ToolApi = 1, string Edition = "2.0");
 public sealed record Access(bool Enabled = true, bool Model = false, bool Automatic = false);
 public sealed record Capability(string Source, string Op, string Version, ToolContract Tool, int Risk, Access Access);
 public sealed record Change(string Id, string Source, string Tool, string Version, string Caller, DateTimeOffset At,
@@ -70,7 +70,7 @@ public sealed partial class Workspace : IDisposable, IAsyncDisposable
                     using var input = new MemoryStream(binary);
                     var type = builtins.LoadFromStream(input).GetTypes().Single(t => typeof(IPolicy).IsAssignableFrom(t));
                     var policy = (IPolicy)Activator.CreateInstance(type)!;
-                    if (policy.ApiVersion != 1 || policy.Id != feature.Id ||
+                    if (feature.ToolApi != 1 || policy.ApiVersion != 1 || policy.Id != feature.Id ||
                         (feature.Kind == "interval" ? policy is not IRecords : policy is not IFiles) ||
                         !policy.Operations.Order().SequenceEqual(feature.Actions.Select(a => a.Op).Order()))
                         throw Error("模块执行器与动作目录不兼容。");

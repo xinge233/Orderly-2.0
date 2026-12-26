@@ -24,7 +24,7 @@ export interface Reply {
   error?: string
 }
 
-export interface Feature {id:string; label:string; kind:string}
+export interface Feature {id:string; label:string; kind:string; toolApi:number; edition:string; actions:{op:string}[]}
 export type Management = 'desk' | 'dashboard' | 'module' | 'connect' | 'reconnect' | 'disable' | 'remove' |
   'grant' | 'invoke' | 'simulate' | 'cancel' | 'export' | 'revoke'
 export interface Route {

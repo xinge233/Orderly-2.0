@@ -1,9 +1,8 @@
-import { createApp, h, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import type { ResourceContext } from '../../../framework/contracts/public/resource'
 import type { Entry, ExplorerBindings } from '../contracts/explorer'
-import View from '../themes/default/Explorer.vue'
 
-function bindings(context:ResourceContext):ExplorerBindings {
+export function bindings(context:ResourceContext):ExplorerBindings {
   const path=ref(''), mode=ref('list'), query=ref(''), ext=ref(''), min=ref<number>(), max=ref<number>()
   const rows=ref<Entry[]>([]), selected=ref<string[]>([]), skipped=ref(0), target=ref(''), overwrite=ref(false)
   const busy=ref(false), error=ref(''), info=ref(''), command=ref('')
@@ -47,13 +46,15 @@ function bindings(context:ResourceContext):ExplorerBindings {
   return { path, mode, query, ext, min, max, rows, selected, skipped, target, overwrite, busy, error, info, command, labels, prepare, run, browse, apply, root, chooseRoot }
 }
 
-export function mount(element:HTMLElement, context:ResourceContext){
-  const app=createApp({
-    setup(){
-      const model=bindings(context)
-      return ()=>h(View,{model})
-    }
-  })
-  app.mount(element)
-  return ()=>app.unmount()
+
+export const manifest = {
+  id:'files',version:'2.0',viewApi:1,tools:[1,1],operations:['list','search','info','copy','move','rename','batch','duplicates','recycle','mkdir'],
+  summary:'工作目录',action:'浏览文件',defaultTitle:'详细列表',alternateTitle:'文件画廊',event:'reveal', adaptTo:'night'
 }
+export async function summary(context:ResourceContext){
+  if(!context.root) return {count:0,empty:'选择工作目录后显示文件',lines:[]}
+  const {rows}=await context.call<{rows:Entry[]}>('list')
+  return {count:rows.length,empty:'目录暂无文件',lines:rows.sort((a,b)=>b.modified.localeCompare(a.modified)).slice(0,3).map(r=>({label:r.path,detail:r.folder?'目录':Math.ceil(r.size/1024)+' KB'}))}
+}
+
+export async function refresh(model:ExplorerBindings){ await model.run() }

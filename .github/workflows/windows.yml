@@ -22,3 +22,6 @@ jobs:
       - run: ./tests/architecture/ModuleOnly.ps1
       - run: ./scripts/build/Build.ps1 -Portable -Test
       - run: ./scripts/test/Portable.ps1
+      - run: ./tests/appearance/Test.ps1
+      - run: ./tests/appearance/Faults.ps1
+      - run: ./scripts/build/PreviewThemes.ps1 -BuildOnly

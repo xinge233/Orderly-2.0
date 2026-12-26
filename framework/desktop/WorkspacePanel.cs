@@ -37,6 +37,12 @@ sealed partial class Workbench
             ws.Root, ws.Packages, ws.History, cloud.Configured, model = DeepSeek.Model,
             tools = ws.Tools.Select(c => new { c.Source, c.Tool.Name, c.Tool.Description, c.Risk, c.Access }).ToArray()
         };
+        if (action == "appearance") return ws.Appearance(safeMode);
+        if (action == "preferences")
+        {
+            if (!safeMode) ws.Preferences(message.GetProperty("value"));
+            return new { };
+        }
         if (action == "state") return State();
         if (action == "call")
         {
@@ -84,6 +90,16 @@ sealed partial class Workbench
                 case "undo": return ws.Undo(Field("change"));
                 case "recover": return await Task.Run(() => ws.Reconcile(Field("change")));
                 case "ask": return await cloud.AskAsync(Field("prompt"), s => Review("发送",s), cancel.Token);
+                case "installTheme":
+                    if (safeMode) throw new InvalidDataException("安全模式已禁用外部主题。");
+                    var theme = new OpenFileDialog { Filter = "归序主题|*.orderly-theme", CheckFileExists = true };
+                    if (theme.ShowDialog(this) != true) throw new OperationCanceledException();
+                    ws.InstallTheme(theme.FileName, s => Review("安装主题",s));
+                    return ws.Appearance();
+                case "disableTheme": case "enableTheme": case "removeTheme":
+                    if (safeMode) throw new InvalidDataException("安全模式已禁用外部主题。");
+                    ws.ChangeTheme(Field("theme"), action, s => Review(action=="removeTheme"?"卸载主题":"启用主题",s));
+                    return ws.Appearance();
                 case "install":
                     var file = new OpenFileDialog { Filter = "归序模块|*.orderly", CheckFileExists = true };
                     if (file.ShowDialog(this) != true) throw new OperationCanceledException();

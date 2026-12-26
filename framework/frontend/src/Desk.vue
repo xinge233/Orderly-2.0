@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount, onActivated } from 'vue'
 import type { Feature } from '../../contracts/internal/desktop'
-import type { ResourceView } from '../../contracts/public/resource'
-import { manage } from './api/bridge'
+import type { ResourceContext } from '../../contracts/public/resource'
+import { manage, preview } from './api/bridge'
+import {sample} from './appearance/preview'
+import {controllers} from './appearance/manager'
+import {dirty, assistantDraft, reveal} from './appearance/slots'
+import ViewHost from './appearance/ViewHost.vue'
 
 interface Change {id:string;state:string;at:string;caller:string;tool:string;detail:string;inverseOf?:string}
 interface Access {enabled:boolean;model:boolean;automatic:boolean}
@@ -12,14 +16,15 @@ interface State {
   packages:{id:string;kind:string;version:string;publisher:string;hash:string;generation?:string;text?:string}[]
 }
 const {feature,page}=defineProps<{feature?:Feature;page:string}>()
-const state=ref<State>(), host=ref<HTMLElement>(), busy=ref(false), error=ref(''), prompt=ref(''), reply=ref('')
+const state=ref<State>(), context=ref<ResourceContext>(), busy=ref(false), error=ref(''), prompt=assistantDraft, reply=ref('')
+const resourceView=ref<InstanceType<typeof ViewHost>>()
 const running=ref(false)
 const pending=ref(0), notice=ref(''), filter=ref('')
 const labels:Record<string,string>={pending:'待确认',cancelled:'已取消',expired:'已过期',done:'已完成',
   conflict:'对象冲突',undone:'已撤销',rolledBack:'已补偿',uncertain:'待核对',executing:'执行中'}
-let dispose:(()=>void)|undefined, closed=false
-let style:HTMLLinkElement|undefined
+let closed=false,revision=dirty.value
 function request<T>(action:string,fields:Record<string,unknown>={}){
+  if(preview)return sample<T>(action,fields)
   return manage<T>('desk',{action,...fields},id=>pending.value=id)
 }
 async function refresh(){state.value=await request<State>('state')}
@@ -35,7 +40,8 @@ async function perform(action:string,fields:Record<string,unknown>={}){
     if(action==='undo') await request('confirm',{change:data.id})
     if(action==='recover' && data.state==='uncertain') error.value='仍有冲突，请检查原目录授权与文件状态。'
     await refresh()
-    if(action==='root' && feature) await mount()
+    if(['undo','confirm','recover','root','clearRoot','access'].includes(action)) dirty.value++
+    if(action==='root'&&feature)mount()
   } catch(e){error.value=(e as Error).message;await refresh().catch(()=>{})}
   finally{pending.value=0;busy.value=false}
 }
@@ -52,34 +58,42 @@ async function invoke<T>(operation:string,args:Record<string,unknown>):Promise<T
   notice.value=''
   const result=await request<T & Partial<Change>>('call',{source:feature!.id,operation,args})
   if(result?.state==='pending' && !closed){
+    if(preview) throw Error('预览只读')
     const done=await request<Change>('confirm',{change:result.id})
     if(done.state!=='done') throw new Error('已取消，未写入。')
+    reveal(feature!.id)
     notice.value='已保存，可在「操作与恢复」中撤销。'
     return done as T
   }
   if(result?.state==='done') notice.value='已保存。'
   return result
 }
-async function mount(){
-  if(!feature || !host.value || closed) return
-  dispose?.();style?.remove()
-  const base=new URL('./extensions/'+feature.id+'/',document.baseURI)
-  style=document.createElement('link')
-  style.rel='stylesheet';style.href=new URL('view.css',base).href
-  document.head.append(style)
-  const url=new URL('view.js',base).href
-  const view=await import(/* @vite-ignore */url) as ResourceView
-  if(!closed) dispose=view.mount(host.value,Object.freeze({call,root:state.value!.root,chooseRoot:()=>perform('root')}))
+function mount(){
+  if(!feature||closed||!state.value)return
+  context.value=Object.freeze({call,root:state.value.root,chooseRoot:()=>perform('root')})
 }
-onMounted(async()=>{try{await refresh();await mount()}catch(e){error.value=(e as Error).message}})
-onBeforeUnmount(()=>{closed=true;if(running.value&&pending.value) void manage('cancel',{requestId:pending.value}).catch(()=>{});dispose?.();style?.remove()})
+async function sync(){
+  try{
+    await refresh()
+    if(feature && (!context.value||feature.kind==='filesystem'&&context.value.root!==state.value!.root))mount()
+    else if(feature)await resourceView.value?.refresh()
+  }catch(e){error.value=(e as Error).message}
+}
+onMounted(sync)
+onActivated(()=>{
+  if(revision!==dirty.value || page==='assistant'&&state.value){revision=dirty.value;void sync()}
+})
+onBeforeUnmount(()=>{closed=true;if(running.value&&pending.value) void manage('cancel',{requestId:pending.value}).catch(()=>{})})
 </script>
 <template>
 <section class="desk" :aria-busy="busy">
   <div v-if="error" role="alert">{{error}}</div>
   <p v-if="notice" class="status">{{notice}}</p>
   <div v-if="feature&&running" class="row"><span class="quiet">正在处理…</span><button class="link" @click="manage('cancel',{requestId:pending})">请求停止</button></div>
-  <div v-if="feature" ref="host"></div>
+  <template v-if="feature">
+    <p v-if="!controllers[feature.id]" role="alert">模块前端不可用，请检查安装与兼容性。</p>
+    <ViewHost ref="resourceView" v-else-if="context" :id="feature.id" :context="context" :key="feature.kind==='filesystem'?context.root??'':feature.id"/>
+  </template>
   <template v-else-if="state">
     <template v-if="page==='assistant'">
       <h1>智能助手</h1>

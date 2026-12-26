@@ -20,6 +20,7 @@ try {
     dotnet publish framework/bridge -c Release --no-restore -o $out
     pnpm install --frozen-lockfile --ignore-scripts
     pnpm run build --outDir "$out\ui"
+    pnpm exec vite build --config vite.config.ts --mode runtime --outDir "$out/ui"
     if (!$FrameworkOnly) {
         $module = Get-Content modules/calendar/module.json -Raw | ConvertFrom-Json
         if ($module.id -cne 'calendar' -or ($module.editions -join ',') -ne '1.0,2.0') {
@@ -46,6 +47,8 @@ try {
         foreach ($view in 'schedule','files') {
             pnpm exec vite build --config vite.config.ts --mode $view --outDir "$out/ui/extensions/$view"
         }
+        pnpm exec vue-tsc --noEmit -p themes/modules
+        node scripts/build/Views.mjs "$out/ui"
         pnpm run build:calendar --outDir "$out\ui\extensions\calendar"
     }
     Copy-Item scripts/release/notices $out -Recurse

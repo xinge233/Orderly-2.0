@@ -1,4 +1,6 @@
 [
+  {"expect":{"#review":1,"[data-summary]":2,"[role=alert]":0},"capture":"home"},
+  {"click":"#schedule","expect":{"#new-event":1}},
   {"expect":{"#new-event":1,"#empty-day":1,"[role=alert]":0},"capture":"schedule"},
   {"click":"#new-event","expect":{"#event-title":1}},
   {"click":"#close-form","expect":{"#event-title":0}},
