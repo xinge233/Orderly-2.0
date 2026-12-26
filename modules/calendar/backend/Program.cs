@@ -30,7 +30,24 @@ async Task<Agenda> ReadDay(string date, CancellationToken cancellationToken)
     if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var day))
         throw new ArgumentException("无效的日期，请使用 yyyy-MM-dd。");
-    if (slow) await Task.Delay(1400, cancellationToken);
+    if (slow)
+    {
+        // In diagnostic mode the test may hold a read until the replacement has answered.
+        // The startup probe runs before the test creates either handle.
+        var prefix = $"Orderly.Read.{Environment.ProcessId}.";
+        if (OperatingSystem.IsWindows() && EventWaitHandle.TryOpenExisting(prefix + "entered", out var entered))
+        {
+            using (entered)
+            using (var release = EventWaitHandle.OpenExisting(prefix + "release"))
+            {
+                entered.Set();
+                var signal = await Task.Run(() => WaitHandle.WaitAny([release, cancellationToken.WaitHandle], 7500), cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (signal != 0) throw new TimeoutException("Diagnostic read was never released.");
+            }
+        }
+        else await Task.Delay(1400, cancellationToken);
+    }
     var items = new List<Entry>
     {
         new("focus", day.DayNumber % 2 == 0 ? "整理设计灵感" : "梳理本周计划", "09:00", "09:45", "个人工作区", "专注"),

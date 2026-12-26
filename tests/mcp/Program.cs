@@ -67,14 +67,33 @@ Check(runtime.Current == original && (await runtime.ReadAsync(date)).Module == o
 Console.WriteLine("PASS rejected incompatible candidate; same worker still serving");
 
 await runtime.SwitchAsync(Package.SlowOne);
-var stale = runtime.ReadAsync(date);
-var replacement = runtime.SwitchAsync(Package.Two);
-var guard = Stopwatch.StartNew();
-while (runtime.Current?.Edition != "2.0" && guard.ElapsedMilliseconds < 4000) await Task.Delay(5);
-var fresh = await runtime.ReadAsync(date);
-Check(!stale.IsCompleted && fresh.Agenda.Items.Length == 5, "new route must not wait for old read");
-Check((await stale).Agenda.Edition == "1.0", "old read was interrupted");
-await replacement;
+if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
+var oldRoute = runtime.Current!;
+var prefix = $"Orderly.Read.{oldRoute.Pid}.";
+using (var entered = new EventWaitHandle(false, EventResetMode.ManualReset, prefix + "entered"))
+using (var release = new EventWaitHandle(false, EventResetMode.ManualReset, prefix + "release"))
+{
+    var stale = runtime.ReadAsync(date);
+    Task replacement;
+    try
+    {
+        Check(entered.WaitOne(4000), "old read never entered the worker");
+        replacement = runtime.SwitchAsync(Package.Two);
+        var guard = Stopwatch.StartNew();
+        while (runtime.Current?.Edition != "2.0" && !replacement.IsCompleted && guard.ElapsedMilliseconds < 4000)
+            await Task.Delay(5);
+        if (replacement.IsFaulted) await replacement;
+        Check(runtime.Current?.Edition == "2.0", "new route not published during old read");
+        var fresh = await runtime.ReadAsync(date).WaitAsync(TimeSpan.FromSeconds(3));
+        Check(!stale.IsCompleted && !replacement.IsCompleted && fresh.Module != oldRoute &&
+              fresh.Agenda.Edition == "2.0" && fresh.Agenda.Items.Length == 5,
+              "new route must respond before old read is released");
+    }
+    finally { release.Set(); }
+    var previous = await stale;
+    Check(previous.Module == oldRoute && previous.Agenda.Edition == "1.0", "old read was interrupted");
+    await replacement;
+}
 Console.WriteLine("PASS concurrent old and new reads");
 using (var cts = new CancellationTokenSource())
 {

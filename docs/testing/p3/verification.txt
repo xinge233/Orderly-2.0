@@ -71,11 +71,11 @@ PASS 2026-07-28 discovery, list, query, invalid date
 PASS missing executable preserved current route
 PASS rejected incompatible candidate; same worker still serving
 PASS concurrent old and new reads
-PASS swaps=4 medianMs=437.8 p95Ms=538.3 maxMs=538.3 unload=ok
+PASS swaps=4 medianMs=379.2 p95Ms=429.3 maxMs=429.3 unload=ok
 PASS load/unload cycles=4
 PASS calendar.json (33 steps)
 PASS calendar.json (33 steps)
-PASS portable Orderly-2.0-P3-win-x64-20261226-235255.zip 245DD41A5390AE73502BAC41FD66898965EFF086EAE3CEF7D300BA1CE1805118
+PASS portable Orderly-2.0-P3-win-x64-20261227-000404.zip AD439B1EF143834965712B4FD913C79E094F4FB57B000DF230A51A2C9008B342
 PASS empty.json (4 steps)
 PASS isolated framework build and startup
 PASS isolated server, view and preview builds
