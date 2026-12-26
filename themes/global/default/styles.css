@@ -65,3 +65,20 @@ dt{color:var(--muted)}dd{margin:0;text-align:right;font-weight:500}
 }
 @media(max-height:740px){.scroll{padding-top:20px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+aside{overflow:auto}
+nav button{padding-block:10px;margin-bottom:3px}
+.desk{max-width:980px;margin:auto;overflow-wrap:anywhere}
+.desk .row{flex-wrap:wrap;gap:10px}
+.desk input:not([type=checkbox]),.desk textarea,.desk select{background:white;min-width:0;max-width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;color:inherit;font:inherit}
+.desk textarea{width:100%;line-height:1.7;resize:vertical}
+.desk p{color:var(--muted);line-height:1.65;margin:8px 0 18px}
+.desk pre{font:13px/1.65 Consolas,monospace;white-space:pre-wrap;overflow:auto;background:#f7f8fc;border-radius:10px;padding:14px;max-height:360px}
+.desk .line{padding:15px 0;border-bottom:1px solid var(--line)}
+.desk .line:last-child{border-bottom:0}
+.desk .line small{margin-top:5px}
+.desk label{display:flex;align-items:center}
+.desk input[type=checkbox]{accent-color:var(--accent)}
+.desk .quiet{font-size:13px;color:var(--muted)}
+.desk .empty{border:1px dashed var(--line);border-radius:16px}
+@media(max-height:740px){nav button{padding-block:7px}.caption{margin-top:18px}}

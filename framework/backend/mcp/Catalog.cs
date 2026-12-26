@@ -29,12 +29,15 @@ static class Catalog
         return tools.Values.ToArray();
     }
 
-    public static async Task<JsonElement> InvokeAsync(McpClient client, ToolContract tool, JsonElement args, CancellationToken ct)
+    public static CallToolRequestParams Request(ToolContract tool, JsonElement args)
     {
         Schema.Validate(tool.Input, args, true);
-        var result = await client.CallToolAsync(new CallToolRequestParams {
-            Name = tool.Name, Arguments = args.EnumerateObject().ToDictionary(p => p.Name, p => p.Value)
-        }, ct);
+        return new() { Name = tool.Name, Arguments = args.EnumerateObject().ToDictionary(p => p.Name, p => p.Value) };
+    }
+
+    public static async Task<JsonElement> InvokeAsync(McpClient client, ToolContract tool, JsonElement args, CancellationToken ct)
+    {
+        var result = await client.CallToolAsync(Request(tool, args), ct);
         if (result.IsError == true) throw new InvalidDataException("服务报告工具执行失败。");
         if (result.StructuredContent is JsonElement data)
         {

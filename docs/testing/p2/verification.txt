@@ -1,0 +1,77 @@
+Workspace tests with --live
+PASS 17 private tools, model deny by default
+PASS reject forged confirmation
+PASS preview has no effect
+PASS deny
+PASS no replay
+PASS interval overlap
+PASS stale revision
+PASS undo advances revision
+PASS revoke during confirmation
+PASS recover deleted record
+PASS no root
+PASS path boundary
+PASS path boundary
+PASS path boundary
+PASS path boundary
+PASS path boundary
+PASS path boundary
+PASS path boundary
+PASS hash duplicates
+PASS hard link refused
+PASS directory junction refused
+PASS overwrite
+PASS restore backup
+PASS file changed since preview
+PASS protect edits on undo
+PASS root revoked
+PASS batch interruption
+PASS reverse partial changes
+PASS collision on compensation
+PASS uncertainty preserves external changes
+PASS block writes until reconciled
+PASS reconcile after conflict removed
+PASS protect non-empty directory
+PASS recursive filters
+PASS batch move and undo
+PASS cooperative cancellation compensation
+PASS no automatic high risk writes
+PASS explicit low-risk UI automation
+PASS model does not inherit UI automation
+PASS live DeepSeek -> function -> validated local preview
+PASS reject unsafe package
+PASS reject unsafe package
+PASS reject unsafe package
+PASS declarative card
+PASS reactivation and uninstall
+PASS native denied before launch
+PASS installed tools not delegated
+PASS failed candidate
+PASS failed upgrade retains previous MCP worker
+PASS hot replacement renews generation
+PASS revoke package routes
+PASS hard exit between rename and checkpoint
+PASS restart recovery and stale confirmation
+PASS additive data migration
+PASS old layout cannot silently downgrade
+
+Build, integration and portable smoke
+PASS ProviderCases: function/text 声明、调用、回填与严格拒绝
+PASS simultaneous modules, multi-tool, schema, cancellation, view / rule / model parity, audit
+PASS stdio duplicate names, default deny, explicit grant, no re-export, reconnect, disable, remove
+PASS Streamable HTTP loopback server, plaintext token refusal, in-flight revoke, contract changes, cleartext remote refusal
+PASS raw MCP bridge, identity check, selective list/call, stale model and grant, revoke, replay, unload
+PASS invalid arguments, time, mismatched echo and stale generation rejected
+PASS 2025-11-25 discovery, list, query, invalid date
+PASS 2026-07-28 discovery, list, query, invalid date
+PASS missing executable preserved current route
+PASS rejected incompatible candidate; same worker still serving
+PASS concurrent old and new reads
+PASS swaps=4 medianMs=276.1 p95Ms=279.3 maxMs=279.3 unload=ok
+PASS load/unload cycles=4
+PASS calendar.json (31 steps)
+PASS calendar.json (31 steps)
+PASS portable Orderly-2.0-P2-win-x64-20261226-172710.zip 5865A5E585A12DD77E5CA12FE6CDA31E0CB4AE5CF67C2984FF932DBA129B904E
+PASS empty.json (4 steps)
+PASS isolated framework build and startup
+PASS isolated server, view and preview builds

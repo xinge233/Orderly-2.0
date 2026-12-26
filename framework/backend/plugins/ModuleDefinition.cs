@@ -3,14 +3,15 @@ using System.Text.RegularExpressions;
 
 namespace Orderly.Runtime;
 
-// Trusted build inputs only. Never scan user-writable directories for manifests.
+// Read trusted build inputs or validated bytes from a selected package. Never auto-run a discovered manifest.
 public sealed record ModuleDefinition(int ApiVersion, string Id, string Title, string ViewLabel,
     string Description, string ServerName, string Executable, string[] Editions,
     string Tool, JsonElement Probe, JsonElement Result, string[]? AdditionalTools = null)
 {
-    public static ModuleDefinition Load(string path)
+    public static ModuleDefinition Load(string path) => Parse(File.ReadAllBytes(path));
+    internal static ModuleDefinition Parse(byte[] bytes)
     {
-        var m = JsonSerializer.Deserialize<ModuleDefinition>(File.ReadAllBytes(path), JsonSerializerOptions.Web);
+        var m = JsonSerializer.Deserialize<ModuleDefinition>(bytes, JsonSerializerOptions.Web);
         if (m is not { ApiVersion: 1, Editions.Length: > 0 } ||
             !Regex.IsMatch(m.Id, @"\A[a-z][a-z0-9-]{0,63}\z") ||
             !Regex.IsMatch(m.Executable, @"\A[A-Za-z][A-Za-z0-9_-]*\.exe\z") ||

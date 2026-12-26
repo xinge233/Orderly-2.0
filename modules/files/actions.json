@@ -1,0 +1,58 @@
+{
+  "id": "files",
+  "label": "文件管理",
+  "kind": "filesystem",
+  "dataVersion": 1,
+  "actions": [
+    {
+      "op": "list",
+      "description": "列出授权目录，相对路径",
+      "parameters": ["path?"]
+    },
+    {
+      "op": "search",
+      "description": "递归搜索文件名，可按扩展名与字节数过滤",
+      "parameters": ["path?", "query?", "extension?", "minBytes?", "maxBytes?"]
+    },
+    {
+      "op": "info",
+      "description": "查看文件属性和 SHA-256",
+      "parameters": ["path"]
+    },
+    {
+      "op": "duplicates",
+      "description": "在指定目录中按 SHA-256 查重",
+      "parameters": ["path?"]
+    },
+    {
+      "op": "mkdir",
+      "description": "新建目录",
+      "parameters": ["path"]
+    },
+    {
+      "op": "rename",
+      "description": "同目录重命名文件",
+      "parameters": ["path", "name"]
+    },
+    {
+      "op": "move",
+      "description": "移动文件，目标含文件名",
+      "parameters": ["path", "target", "overwrite?"]
+    },
+    {
+      "op": "copy",
+      "description": "复制文件，目标含文件名",
+      "parameters": ["path", "target", "overwrite?"]
+    },
+    {
+      "op": "recycle",
+      "description": "将文件移入可恢复区",
+      "parameters": ["path"]
+    },
+    {
+      "op": "batch",
+      "description": "批处理，依次移动或复制到指定目录，或批量回收",
+      "parameters": ["paths", "action", "directory?", "overwrite?"]
+    }
+  ]
+}

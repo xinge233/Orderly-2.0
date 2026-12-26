@@ -24,7 +24,7 @@ sealed partial class Workbench
     {
         samples = extras.Concat(definition == null ? [] : new[] { definition })
             .ToDictionary(d => d.Id + "/" + d.Tool, d => d.Probe),
-        routes = hub.Routes(), services = hub.Services, history = hub.History,
+        routes = hub.Routes().Where(r => !hub.Workspace!.Owns(r.Source)).ToArray(), services = hub.Services, history = hub.History,
         modules = extras.Select(d => new { d.Id, d.Title, d.Description, d.Editions,
             current = hub.Module(d.Id).Current }).ToArray(),
         sharing = export == null ? null : new { export.Source, export.Name, export.State }
@@ -115,6 +115,7 @@ sealed partial class Workbench
             }
             finally { calls.Remove(id); }
         }
+        if (op == "desk") return await DeskAsync(message);
         if (changing) throw new InvalidOperationException();
         changing = true;
         try

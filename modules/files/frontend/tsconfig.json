@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target":"ES2022", "strict":true, "module":"ESNext",
+    "moduleResolution":"Bundler", "lib":["ES2022","DOM"],
+    "skipLibCheck":true, "types":["vite/client"]
+  },
+  "include":["**/*.ts", "../themes/default/*.vue"]
+}

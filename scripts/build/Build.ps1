@@ -25,6 +25,10 @@ try {
         if ($module.id -cne 'calendar' -or ($module.editions -join ',') -ne '1.0,2.0') {
             throw 'Unexpected sample package'
         }
+        [void][IO.Directory]::CreateDirectory("$out/features")
+        foreach ($feature in 'calendar','files') {
+            Copy-Item "modules/$feature/actions.json" "$out/features/$feature.json"
+        }
         Copy-Item modules/calendar/module.json "$out/builtin.json"
         dotnet restore modules/calendar/backend --locked-mode
         foreach ($edition in 1,2) {
@@ -34,6 +38,10 @@ try {
         Copy-Item modules/utility/module.json "$out/builtins/utility.json"
         dotnet restore modules/utility/backend --locked-mode
         dotnet publish modules/utility/backend -c Release --no-restore -o "$out/modules/utility/1.0"
+        pnpm exec vue-tsc --noEmit -p modules/files/frontend
+        foreach ($view in 'schedule','files') {
+            pnpm exec vite build --config vite.config.ts --mode $view --outDir "$out/ui/extensions/$view"
+        }
         pnpm run build:calendar --outDir "$out\ui\extensions\calendar"
     }
     Copy-Item scripts/release/notices $out -Recurse
@@ -55,6 +63,8 @@ try {
         if (!$FrameworkOnly) {
             dotnet restore tests/integration --locked-mode
             dotnet run --no-restore -c Release --project tests/integration -- $out
+            dotnet restore tests/workspace --locked-mode
+            dotnet run --no-restore -c Release --project tests/workspace -- $out
             dotnet restore tests/mcp --locked-mode
             dotnet run --no-restore -c Release --project tests/mcp -- $out $Rounds
         }

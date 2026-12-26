@@ -1,0 +1,105 @@
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using Microsoft.Win32;
+using Orderly.Runtime;
+
+namespace Orderly.Desktop;
+
+sealed partial class Workbench
+{
+    bool Review(string title, string detail)
+    {
+        if (closing) return false;
+        var window = new Window { Title = "归序 · " + title, Owner = this, Width = 610, Height = 470,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var panel = new DockPanel { Margin = new Thickness(20) };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        DockPanel.SetDock(buttons, Dock.Bottom);
+        var yes = new Button { Content = "确认" + title, Padding = new Thickness(16,8,16,8), Margin = new Thickness(10,14,0,0) };
+        yes.Click += (_,_) => window.DialogResult = true;
+        buttons.Children.Add(new Button { Content = "取消", IsCancel = true, Padding = yes.Padding, Margin = yes.Margin });
+        buttons.Children.Add(yes);
+        panel.Children.Add(buttons);
+        panel.Children.Add(new TextBox { Text = detail, IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(14), FontSize = 15 });
+        window.Content = panel;
+        return window.ShowDialog() == true;
+    }
+
+    async Task<object> DeskAsync(JsonElement message)
+    {
+        string Field(string name) => message.GetProperty(name).GetString() ?? throw new InvalidDataException("缺少参数。");
+        var ws = hub.Workspace!;
+        var action = Field("action");
+        object State() => new {
+            ws.Root, ws.Packages, ws.History, cloud.Configured, model = DeepSeek.Model,
+            tools = ws.Tools.Select(c => new { c.Source, c.Tool.Name, c.Tool.Description, c.Risk, c.Access }).ToArray()
+        };
+        if (action == "state") return State();
+        if (action == "call")
+        {
+            var request = message.GetProperty("id").GetInt32();
+            using var operation = new CancellationTokenSource();
+            calls.Add(request, operation);
+            try
+            {
+                var tool = ws.Tools.Single(c => c.Source == Field("source") && c.Op == Field("operation"));
+                return (await hub.ExecuteAsync(tool.Source, tool.Tool.Name, tool.Version, message.GetProperty("args"), operation.Token)).Result;
+            }
+            finally { calls.Remove(request); }
+        }
+        if (changing) throw new InvalidOperationException();
+        changing = true;
+        var id = message.GetProperty("id").GetInt32();
+        using var cancel = new CancellationTokenSource();
+        calls.Add(id, cancel);
+        try
+        {
+            await System.Windows.Threading.Dispatcher.Yield();
+            switch (action)
+            {
+                case "root":
+                    var folder = new OpenFolderDialog { Title = "选择本地工作目录" };
+                    if (folder.ShowDialog(this) != true ||
+                        !Review("授权目录", $"允许文件工具读取此目录及其子目录。写入根据工具策略另行确认。\n\n{folder.FolderName}"))
+                        throw new OperationCanceledException();
+                    ws.AuthorizeRoot(folder.FolderName);
+                    break;
+                case "clearRoot": ws.AuthorizeRoot(null); break;
+                case "access":
+                    var cap = ws.Tools.Single(c => c.Tool.Name == Field("tool"));
+                    var access = message.GetProperty("access").Deserialize<Access>(JsonSerializerOptions.Web)!;
+                    if (!Review("修改权限", $"{cap.Tool.Name} · R{cap.Risk} · {cap.Tool.Description}\n\n" +
+                        $"工具启用  {access.Enabled}\n允许模型调用  {access.Model}\n界面新增免确认  {access.Automatic}\n模型写入仍需确认。"))
+                        throw new OperationCanceledException();
+                    ws.SetAccess(cap.Tool.Name, access);
+                    break;
+                case "confirm":
+                    var change = Field("change");
+                    return await Task.Run(() => ws.Confirm(change, c => Dispatcher.Invoke(() =>
+                        Review("执行", $"{c.Tool} · 来源 {c.Caller}\n{c.Id}\n\n{c.Detail}\n\n执行后可从操作与恢复中撤销，后续修改可能阻止恢复。")), cancel.Token));
+                case "discard": return ws.Cancel(Field("change"));
+                case "undo": return ws.Undo(Field("change"));
+                case "recover": return await Task.Run(() => ws.Reconcile(Field("change")));
+                case "ask": return await cloud.AskAsync(Field("prompt"), s => Review("发送",s), cancel.Token);
+                case "install":
+                    var file = new OpenFileDialog { Filter = "归序模块|*.orderly", CheckFileExists = true };
+                    if (file.ShowDialog(this) != true) throw new OperationCanceledException();
+                    await ws.InstallAsync(file.FileName, s => Review("安装",s));
+                    break;
+                case "enable": await ws.EnableAsync(Field("source"), s => Review("启用",s)); break;
+                case "stop": case "uninstall":
+                    var source = Field("source");
+                    if (action == "uninstall" && !Approve($"卸载 {source}？将保留版本文件与恢复记录。"))
+                        throw new OperationCanceledException();
+                    await ws.DisableAsync(source, action == "uninstall");
+                    break;
+                default: throw new InvalidDataException("未知操作。");
+            }
+            return State();
+        }
+        finally { calls.Remove(id); changing = false; }
+    }
+}

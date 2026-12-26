@@ -1,0 +1,51 @@
+{
+  "id": "schedule",
+  "label": "日程",
+  "kind": "interval",
+  "dataVersion": 1,
+  "fields": {
+    "title": "标题",
+    "start": "开始",
+    "end": "结束",
+    "place": "地点",
+    "category": "分类",
+    "notes": "备注"
+  },
+  "actions": [
+    {
+      "op": "list",
+      "description": "查找安排，可按日期、分类和关键词筛选",
+      "parameters": ["day?", "category?", "query?"]
+    },
+    {
+      "op": "get",
+      "description": "查看详情",
+      "parameters": ["key"]
+    },
+    {
+      "op": "conflicts",
+      "description": "检查时间重叠，时间使用本地 YYYY-MM-DDTHH:mm",
+      "parameters": ["start", "end", "key?"]
+    },
+    {
+      "op": "create",
+      "description": "新建安排，时间使用本地 YYYY-MM-DDTHH:mm",
+      "parameters": ["title", "start", "end", "place?", "category?", "notes?"]
+    },
+    {
+      "op": "edit",
+      "description": "替换安排，须提供当前修订号",
+      "parameters": ["key", "revision", "title", "start", "end", "place?", "category?", "notes?"]
+    },
+    {
+      "op": "reschedule",
+      "description": "调整起止时间",
+      "parameters": ["key", "revision", "start", "end"]
+    },
+    {
+      "op": "delete",
+      "description": "移至回收记录",
+      "parameters": ["key", "revision"]
+    }
+  ]
+}

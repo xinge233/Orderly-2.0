@@ -16,6 +16,7 @@ export interface Request {
   generation?: number
 }
 export interface Reply {
+  features?: Feature[]
   id: number
   current: Active | null
   definition: Definition | null
@@ -23,7 +24,8 @@ export interface Reply {
   error?: string
 }
 
-export type Management = 'dashboard' | 'module' | 'connect' | 'reconnect' | 'disable' | 'remove' |
+export interface Feature {id:string; label:string; kind:string}
+export type Management = 'desk' | 'dashboard' | 'module' | 'connect' | 'reconnect' | 'disable' | 'remove' |
   'grant' | 'invoke' | 'simulate' | 'cancel' | 'export' | 'revoke'
 export interface Route {
   source: string

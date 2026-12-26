@@ -27,7 +27,7 @@ async function exchange(op: Operation|Management, request:Request, track?: (id:n
   track?.(id)
   if (!channel) return {id, current:null, definition:null}
   return new Promise((resolve,reject)=>{
-    const timeout = setTimeout(()=>{ pending.delete(id); reject(new Error('桌面连接超时，请刷新。')) }, ['grant','export','connect','reconnect'].includes(op) ? 180000 : 30000)
+    const timeout = setTimeout(()=>{ pending.delete(id); reject(new Error('桌面连接超时，请刷新。')) }, ['desk','grant','export','connect','reconnect'].includes(op) ? 180000 : 30000)
     pending.set(id, reply=>{clearTimeout(timeout);pending.delete(id);resolve(reply)})
     const message = {...request,id,op}
     if (JSON.stringify(message).length > 60000) {

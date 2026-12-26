@@ -33,6 +33,8 @@ sealed class ToolWorker(Process process, McpClient client, ModuleDefinition defi
                 settings.Environment[key] = value;
         if (Directory.Exists(Path.Combine(root, "runtime")))
             settings.Environment["DOTNET_ROOT"] = Path.Combine(root, "runtime");
+        else if (Directory.Exists(Path.Combine(AppContext.BaseDirectory, "runtime")))
+            settings.Environment["DOTNET_ROOT"] = Path.Combine(AppContext.BaseDirectory, "runtime");
         if (package.Diagnostic == DiagnosticMode.Incompatible) settings.ArgumentList.Add("--incompatible");
         if (package.Diagnostic == DiagnosticMode.Slow) settings.ArgumentList.Add("--slow");
         var proc = Process.Start(settings) ?? throw new IOException("无法启动模块。");

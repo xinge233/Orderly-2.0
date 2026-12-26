@@ -24,7 +24,8 @@ sealed partial class Workbench : Window
 {
     const string Origin = "https://orderly.example/index.html";
     readonly WebView2 view = new();
-    readonly ToolHub hub = new();
+    ToolHub hub = new();
+    DeepSeek cloud = null!;
     readonly List<ModuleDefinition> extras = [];
     ModuleDefinition? definition;
     ModuleRuntime? runtime;
@@ -89,6 +90,11 @@ sealed partial class Workbench : Window
 
     async Task StartAsync()
     {
+        var home = smoke || measure || idle ? output : Environment.GetEnvironmentVariable("ORDERLY_HOME") ??
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Orderly2");
+        hub = new() { Workspace = new(home, AppContext.BaseDirectory) };
+        cloud = new(hub);
+        Environment.SetEnvironmentVariable("DEEPSEEK_API_KEY", null, EnvironmentVariableTarget.Process);
         var manifest = Path.Combine(AppContext.BaseDirectory, "builtin.json");
         try
         {
@@ -111,8 +117,6 @@ sealed partial class Workbench : Window
                 extras.Add(builtIn);
             }
         }
-        var home = smoke || measure || idle ? output : Environment.GetEnvironmentVariable("ORDERLY_HOME") ??
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Orderly2");
         var profile = Path.Combine(home, "webview");
         if (measure && Environment.GetEnvironmentVariable("ORDERLY_FRESH_PROFILE") == "1")
             profile = Path.Combine(output, "profiles", Guid.NewGuid().ToString("N"));
@@ -184,7 +188,7 @@ sealed partial class Workbench : Window
                 if (op != "read" && export?.Source == definition.Id) await RevokeAsync();
             }
             else data = await ManageAsync(op, message);
-            Send(new { id, data, current = runtime?.Current, definition = Descriptor });
+            Send(new { id, data, features = op == "start" ? hub.Workspace?.Features : null, current = runtime?.Current, definition = Descriptor });
         }
         catch (Exception ex)
         {

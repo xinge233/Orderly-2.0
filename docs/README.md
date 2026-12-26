@@ -11,7 +11,8 @@
 | 模型调用、权限、热更新和数据恢复 | [双向 MCP](architecture/02-mcp.md) · [运行时](architecture/03-runtime.md) |
 | 界面、主题、桌面入口 | [视图与布局](architecture/04-ui.md) · [两级主题](architecture/appearance.md) |
 | 模块、主题怎么接入框架 | [公共接口](api/README.md) · [扩展开发](plugins/README.md) |
-| 当前版本 | [P1 使用指南](roadmap/p1.md) · [P1 验收](testing/p1/README.md) |
+| 当前版本 | [P2 使用指南](roadmap/p2.md) · [P2 验收](testing/p2/README.md) |
+| MCP 互通 | [P1 使用指南](roadmap/p1.md) · [P1 验收](testing/p1/README.md) |
 | 历史验证 | [P0.5 证据](testing/p0.5/README.md) · [P0.5 清单](roadmap/p0.5.md) · [P0 原型证据](testing/p0/README.md) |
 
 发生冲突时先确认需求与最新采纳的 ADR，再检查机器契约和测试能证明什么。目标不能当成实现记录。修改设计时同步变更受影响的文档与验证，历史证据保留原始口径。

@@ -108,14 +108,14 @@ onUnmounted(()=>void cancel())
         </button>
       </div>
       <article v-if="active">
-        <div class="row"><h2>{{active.tool.name}}</h2><span class="tag">{{active.builtin?'内置':'外部'}}</span></div>
+        <div class="row"><h2>{{active.tool.name}}</h2><span class="tag">{{active.builtin?'内置':active.source.startsWith('pkg.')?'已安装':'外部'}}</span></div>
         <p>{{active.tool.description}}</p>
         <details><summary>工具契约与模型别名</summary>
           <pre>{{JSON.stringify({alias:active.alias,input:active.tool.input,output:active.tool.output},null,2)}}</pre>
         </details>
         <p v-if="!active.tool.readOnly">该工具未声明只读，本阶段禁止调用。</p>
         <div class="row actions">
-          <button v-if="!active.builtin && active.tool.readOnly" :disabled="busy" class="border" @click="refresh('grant',{...key(active),enable:!active.allowed})">{{active.allowed?'撤销授权':'审核并授权'}}</button>
+          <button v-if="!active.builtin && !active.source.startsWith('pkg.') && active.tool.readOnly" :disabled="busy" class="border" @click="refresh('grant',{...key(active),enable:!active.allowed})">{{active.allowed?'撤销授权':'审核并授权'}}</button>
           <button v-if="active.builtin" class="link" :disabled="busy" @click="refresh('export',key(active))">配对外部客户端 <ArrowRight :size="15"/></button>
         </div>
         <template v-if="active.allowed">

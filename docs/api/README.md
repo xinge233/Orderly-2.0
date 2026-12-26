@@ -38,3 +38,9 @@ MCP 日期版本、宿主公共接口、模块发行版本、视图契约和持�
 - [公开视图契约](../../framework/contracts/public/view.ts)提供版本、预览标记、受限工具调用和跳转模块管理。挂载后支持刷新、更新上下文和释放。调用代次由工作台绑定，在运行时取得读取资格时再次检查。
 - [工作台桥](../../framework/contracts/internal/desktop.ts)仅用于桌面内部通信。管理指令不会进入模型工具清单。业务调用由后端转换为 MCP tools/call，参数为字符串字段对象，结构化结果按受信任清单中的约束检查。当前只支持单个只读工具，不实现任意 JSON Schema 解释器。
 - [日程视图绑定](../../modules/calendar/contracts/view.ts)向默认主题提供日期、条目、筛选和操作。主题只接收这些绑定。后端类型、TS 类型和清单目前分别维护，通过探针及桌面测试核对。签名、沙箱、动态安装与权限策略暂未实现。
+
+## P2 内置资源视图 v1
+
+[ResourceContext](../../framework/contracts/public/resource.ts) 由宿主按来源注入。视图挂载返回释放函数。业务前端持有可变状态，再向默认主题传递 [日程绑定](../../modules/calendar/contracts/schedule.ts) 或 [文件绑定](../../modules/files/contracts/explorer.ts)。上下文只提供本模块动作、当前目录和打开原生目录选择的入口。未授权第三方脚本不能使用这一内置路径。
+
+[日程](../../modules/calendar/actions.json)和[文件](../../modules/files/actions.json)给出操作清单，问号表示可选，工具名为来源 ID、下划线和操作名。写入返回 change，包含 id、state、detail、caller、source、tool、version 与 at。宿主确认后返回最终状态。其他 MCP 客户端没有私有变更接口。详见[决策](../decisions/0011.md)。

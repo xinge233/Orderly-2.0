@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import Desk from './Desk.vue'
+import type { Feature } from '../../contracts/internal/desktop'
+import { Clock3, FolderOpen, Sparkles, ShieldCheck, ArchiveRestore, PackageOpen } from '@lucide/vue'
 import Management from "./Management.vue"
 import { Wrench, Cable, PanelsTopLeft, Blocks, History, ChevronRight, RefreshCw, Monitor, RotateCw,
   ArrowLeftRight, Power, ShieldAlert, X, Check, CircleAlert, ArrowUpRight } from '@lucide/vue'
@@ -10,8 +13,18 @@ import type { JsonValue, ModuleContext, MountedView, ModuleView } from '../../co
 const definition = ref<Definition|null>(null)
 const current = ref<Active|null>(null)
 const container = ref<HTMLElement>()
+const features = ref<Feature[]>([])
+const activeFeature = computed(()=>features.value.find(f=>f.id===page.value))
+const pages = [
+  {id:'assistant',name:'智能助手',icon:Sparkles},
+  {id:'changes',name:'操作与恢复',icon:ArchiveRestore},
+  {id:'access',name:'权限设置',icon:ShieldCheck},
+  {id:'packages',name:'扩展安装',icon:PackageOpen}
+]
 const nav = computed(() => [
-  {id:'workspace', name:definition.value?.viewLabel ?? '工作台', icon:PanelsTopLeft},
+  ...features.value.map(f=>({id:f.id,name:f.label,icon:f.kind==='filesystem'?FolderOpen:Clock3})),
+  ...(!preview ? pages : []),
+  {id:'workspace', name:definition.value?'只读示例':'工作台', icon:PanelsTopLeft},
   {id:'modules', name:'模块管理', icon:Blocks},
   {id:'tools', name:'工具目录', icon:Wrench},
   {id:'services', name:'MCP 服务', icon:Cable},
@@ -99,6 +112,10 @@ async function invoke(op: Operation) {
   try {
     if (op !== 'read') {
       const reply = await send(op,op === 'switch' ? {version:target.value} : {})
+      if(op==='start'){
+        features.value = reply.features ?? []
+        page.value = features.value[0]?.id ?? 'workspace'
+      }
       definition.value = reply.definition
       current.value = reply.current
       if (reply.error) throw new Error(reply.error)
@@ -134,14 +151,14 @@ onBeforeUnmount(detach)
     <nav><button v-for="n in nav" :key="n.id" :id="n.id" :class="{active:n.id===page}" @click="page=n.id">
       <component :is="n.icon" :size="18"/>{{n.name}}
     </button></nav>
-    <div class="bottom"><Monitor :size="17"/><div>{{preview?'浏览器预览':'本地工作台'}}<small>{{preview?'模拟数据':'Windows · P1'}}</small></div></div>
+    <div class="bottom"><Monitor :size="17"/><div>{{preview?'浏览器预览':'本地工作台'}}<small>{{preview?'模拟数据':'Windows · P2'}}</small></div></div>
   </aside>
 
   <main>
     <header>
       <span>工作空间</span><ChevronRight :size="14"/><strong>{{nav.find(n=>n.id===page)?.name}}</strong>
       <div class="spacer"></div>
-      <span class="sample">{{preview?'模拟预览':'示例数据'}}</span>
+      <span class="sample">{{preview?'模拟预览':page==='workspace'?'示例数据':'本机工作区'}}</span>
       <button v-if="page==='workspace'" class="icon refresh" title="刷新视图" :disabled="busy||!current" @click="invoke('read')"><RefreshCw :class="{spin:busy}" :size="16"/></button>
     </header>
     <div class="scroll">
@@ -173,7 +190,8 @@ onBeforeUnmount(detach)
         </article>
         </template>
       </section>
-      <Management v-if="page!=='workspace'" :key="page" :page="page" :revision="current?.generation" />
+      <Desk v-if="activeFeature || pages.some(p=>p.id===page)" :key="page" :page="page" :feature="activeFeature" />
+      <Management v-else-if="page!=='workspace'" :key="page" :page="page" :revision="current?.generation" />
       <section v-if="page==='history'" class="panel">
         <h2>工作台操作</h2><p>本次启动的最近 100 条操作，关闭后清空。</p>
         <article class="logs"><div class="row" v-for="(l,i) in log" :key="i">

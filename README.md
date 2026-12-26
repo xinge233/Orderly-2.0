@@ -2,9 +2,9 @@
 
 归序是一款本地优先的 Windows 个人工作流应用。旧版见 [Orderly](https://github.com/xinge233/Orderly)。
 
-**P1 · 双向 MCP 只读原型**　归序可以同时管理日程与基础工具，连接外部 stdio 和 Streamable HTTP 服务，并向本机客户端导出一个获准工具。界面、规则、模型格式转换与桥接使用同一执行核心。模型转换使用模拟请求，日程为虚构数据。真实写入、第三方插件安装和主题联动见[路线图](docs/roadmap/README.md)。
+**P2 · 本地工作区**　日程与文件管理支持预览、确认和撤销，DeepSeek 可按授权生成工具调用。支持本地扩展包热安装。首次使用请阅读[使用指南与安全边界](docs/roadmap/p2.md)和[实测记录](docs/testing/p2/README.md)。
 
-![归序工具目录与实际求和结果](docs/testing/p1/tools.png)
+![归序本地工作区](docs/testing/p2/schedule.png)
 
 ## 在 Windows x64 运行
 
@@ -17,7 +17,9 @@ pwsh -File scripts/build/Build.ps1 -Portable -Test
 pwsh -File scripts/start/Start.ps1
 ```
 
-程序位于 `output/app`，分发包位于 `output/release`。在「模块管理」切到 v2.0，返回「我的日程」可看到新增的晚间复盘。测试不兼容版本后，原版本应继续响应。选择「运行记录」查看本次操作和耗时。
+程序位于 `output/app`，分发包位于 `output/release`。在「模块管理」切到 v2.0，返回「只读示例」可看到新增的晚间复盘。测试不兼容版本后，原版本应继续响应。选择「运行记录」查看本次操作和耗时。
+
+要体验 P2，先新建日程并尝试撤销。文件管理需要选择独立目录。智能助手读取进程环境变量 `DEEPSEEK_API_KEY`，首次调用前需要在「权限设置」中允许模型使用对应工具。
 
 要体验 P1，在「模块管理」加载「基础工具」，进入「工具目录」运行 `utility_sum`。也可选择两种模拟模型入口。添加外部服务前请核验程序与目标，stdio 服务将以当前用户权限运行。
 

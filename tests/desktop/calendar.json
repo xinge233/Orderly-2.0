@@ -1,4 +1,13 @@
 [
+  {"expect":{"#new-event":1,"#empty-day":1,"[role=alert]":0},"capture":"schedule"},
+  {"click":"#new-event","expect":{"#event-title":1}},
+  {"click":"#close-form","expect":{"#event-title":0}},
+  {"click":"#files","expect":{"#pick-root":1,"[role=alert]":0}},
+  {"click":"#assistant","expect":{"#prompt":1}},
+  {"click":"#changes","expect":{"#no-changes":1}},
+  {"click":"#access","expect":{".policy":17},"capture":"permissions"},
+  {"click":"#packages","expect":{"#installer":1}},
+  {"click":"#workspace","expect":{".entry":4}},
   {"expect":{".entry":4,"#today:disabled":1,"[role=alert]":0}},
   {"click":"#next-day","expect":{".entry":4,"#today:enabled":1}},
   {"click":"#modules","expect":{"#switch":1}},
