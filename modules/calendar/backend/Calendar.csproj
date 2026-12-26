@@ -4,6 +4,7 @@
     <DefineConstants Condition="'$(Edition)' == '2'">$(DefineConstants);EDITION_TWO</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="logic/**/*.cs" />
     <PackageReference Include="ModelContextProtocol.Core" Version="2.5.0" />
     <Compile Include="../contracts/Agenda.cs" />
   </ItemGroup>

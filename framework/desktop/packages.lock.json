@@ -62,11 +62,15 @@
         "resolved": "11.0.1",
         "contentHash": "ZoXxzRlqESIeIQTa849ROokip2026g20rvyfA5ogrOmhrxXqn7Sqs8Y2iI2vlVVBxACbKlGmIdxGGeRYlauikA=="
       },
+      "orderly.resources": {
+        "type": "Project"
+      },
       "runtime": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Data.Sqlite.Core": "[10.0.16, )",
           "ModelContextProtocol.Core": "[2.5.0, )",
+          "Orderly.Resources": "[1.0.0, )",
           "SQLitePCLRaw.provider.winsqlite3": "[3.0.5, )"
         }
       }

@@ -1,20 +1,15 @@
+using Orderly.Contracts;
 using System.Text.Json;
 
 namespace Orderly.Runtime;
 
-sealed record FileItem(string Path, bool Folder, long Size, DateTime Modified, string? Hash);
-
 public sealed partial class Workspace
 {
-    object Browse(string op, JsonElement args, CancellationToken ct)
+    object Browse(IFiles policy, string op, JsonElement args, CancellationToken ct)
     {
         var path = Relative(Text(args, "path"), true);
         var start = ResolvePath(path);
         if (op == "info") return Scan(path, ct) ?? throw Error("文件不存在。");
-        var query = Text(args, "query");
-        var extension = Text(args,"extension").TrimStart('.');
-        var min = args.TryGetProperty("minBytes", out var lo) ? lo.GetInt64() : 0;
-        var max = args.TryGetProperty("maxBytes", out var hi) ? hi.GetInt64() : long.MaxValue;
         var queue = new Queue<string>();
         queue.Enqueue(start);
         List<FileItem> rows = [];
@@ -34,31 +29,24 @@ public sealed partial class Workspace
                     var folder = Directory.Exists(full);
                     if (folder && op != "list") { queue.Enqueue(full); continue; }
                     var size = folder ? 0 : new FileInfo(full).Length;
-                    if (size < min || size > max || !Path.GetFileName(full).Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                        extension != "" && !Names.Equals(Path.GetExtension(full), "." + extension)) continue;
                     rows.Add(new(relative, folder, size, File.GetLastWriteTime(full), null));
                 }
                 catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or InvalidDataException) { skipped++; }
             }
         }
-        if (op == "duplicates")
-            rows = rows.GroupBy(r => r.Size).Where(g => g.Count() > 1).SelectMany(g => g)
-                .Select(r => r with { Hash = Scan(r.Path, ct)?.Hash }).GroupBy(r => r.Hash)
-                .Where(g => g.Key != null && g.Count() > 1).SelectMany(g => g).ToList();
-        else rows = rows.OrderByDescending(r => r.Folder).ThenBy(r => r.Path, Names).ToList();
+        rows = policy.Filter(op, args, rows, path => Scan(Relative(path), ct)?.Hash);
         return new { rows, skipped };
     }
 
     static string Recovery(string id, int index) => Path.Join(Vault, $"{id}-{index}");
     object Files(Change item, string op, JsonElement args, CancellationToken ct)
     {
-        if (op is "list" or "search" or "info" or "duplicates") return Browse(op, args, ct);
+        var policy = (IFiles)policies[item.Source];
+        if (op is "list" or "search" or "info" or "duplicates") return Browse(policy, op, args, ct);
         ResolvePath("");
-        var batch = op == "batch";
-        var action = batch ? Text(args, "action") : op;
-        string[] paths = batch ? args.GetProperty("paths").EnumerateArray().Select(s => s.GetString()!).ToArray()
-            : [Text(args, "path")];
-        var overwrite = args.TryGetProperty("overwrite", out var flag) && flag.GetBoolean();
+        var (action, paths, destination, directory, name, overwrite) = policy.Propose(op, args);
+        if (action is not ("copy" or "move" or "mkdir" or "recycle" or "rename") || paths.Length is < 1 or > 32)
+            throw Error("文件提案无效。");
         List<Step> steps = [];
         List<string> details = [root!];
         HashSet<string> used = new(Names);
@@ -81,11 +69,10 @@ public sealed partial class Workspace
                 details.Add("移入回收区  " + path);
                 continue;
             }
-            var name = Text(args, "name");
-            if (action == "rename" && !SafePart(name)) throw Error("文件名无效。");
-            var target = Relative(batch
-                ? Path.Join(Relative(Text(args, "directory"), true), Path.GetFileName(path))
-                : action == "rename" ? Path.Join(Path.GetDirectoryName(path), name) : Text(args, "target"));
+            if (action == "rename" && !SafePart(name!)) throw Error("文件名无效。");
+            var target = Relative(directory != null
+                ? Path.Join(Relative(directory, true), Path.GetFileName(path))
+                : action == "rename" ? Path.Join(Path.GetDirectoryName(path), name) : destination!);
             if (!used.Add(target)) throw Error("目标与其他操作冲突。");
             var dest = Scan(target, ct);
             if (dest != null)

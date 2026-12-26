@@ -27,6 +27,10 @@ try {
         }
         [void][IO.Directory]::CreateDirectory("$out/features")
         foreach ($feature in 'calendar','files') {
+            $policy = (Get-Content "modules/$feature/actions.json" -Raw | ConvertFrom-Json).id
+            dotnet restore "modules/$feature/backend/logic" --locked-mode
+            dotnet publish "modules/$feature/backend/logic" -c Release --no-restore -o "$root/.dev/build/logic-$run/$policy"
+            Copy-Item "$root/.dev/build/logic-$run/$policy/$policy.dll" "$out/features"
             Copy-Item "modules/$feature/actions.json" "$out/features/$feature.json"
         }
         Copy-Item modules/calendar/module.json "$out/builtin.json"

@@ -207,6 +207,7 @@ Check(reopened.History.Single(c => c.Id == pending).State == "expired" && Read("
 }
 var updated = Path.Join(home,"upgrade");
 var layouts = Directory.CreateDirectory(Path.Join(updated,"features")).FullName;
+File.Copy(Path.Join(dist,"features","schedule.dll"),Path.Join(layouts,"schedule.dll"));
 var schema = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Join(dist,"features","calendar.json")))!;
 schema["dataVersion"] = 2;
 schema["fields"]!["extra"] = "可选字段";

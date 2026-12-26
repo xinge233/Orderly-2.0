@@ -58,6 +58,9 @@
         "type": "Transitive",
         "resolved": "11.0.1",
         "contentHash": "ZoXxzRlqESIeIQTa849ROokip2026g20rvyfA5ogrOmhrxXqn7Sqs8Y2iI2vlVVBxACbKlGmIdxGGeRYlauikA=="
+      },
+      "orderly.resources": {
+        "type": "Project"
       }
     }
   }

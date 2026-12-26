@@ -1,3 +1,5 @@
+using Orderly.Contracts;
+using System.Runtime.Loader;
 using ModelContextProtocol.Protocol;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -19,6 +21,8 @@ public sealed partial class Workspace : IDisposable, IAsyncDisposable
     static readonly JsonSerializerOptions Display = new(JsonSerializerDefaults.Web) { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     readonly object gate = new();
     readonly Store store;
+    readonly AssemblyLoadContext builtins = new("distributed-policies", isCollectible: true);
+    readonly Dictionary<string, IPolicy> policies = [];
     readonly Dictionary<string, Feature> features = [];
     readonly Dictionary<string, Capability> capabilities = [];
     readonly string[] protectedPaths;
@@ -59,6 +63,18 @@ public sealed partial class Workspace : IDisposable, IAsyncDisposable
                 {
                     var bytes = File.ReadAllBytes(file);
                     var feature = JsonSerializer.Deserialize<Feature>(bytes, JsonSerializerOptions.Web)!;
+                    if (feature.Id is null || !System.Text.RegularExpressions.Regex.IsMatch(feature.Id, @"\A[a-z][a-z0-9-]{0,47}\z"))
+                        throw Error("无效的内置资源标识。");
+                    // Only application build outputs, never packages from the user profile.
+                    var binary = File.ReadAllBytes(Path.Combine(path, feature.Id + ".dll"));
+                    using var input = new MemoryStream(binary);
+                    var type = builtins.LoadFromStream(input).GetTypes().Single(t => typeof(IPolicy).IsAssignableFrom(t));
+                    var policy = (IPolicy)Activator.CreateInstance(type)!;
+                    if (policy.ApiVersion != 1 || policy.Id != feature.Id ||
+                        (feature.Kind == "interval" ? policy is not IRecords : policy is not IFiles) ||
+                        !policy.Operations.Order().SequenceEqual(feature.Actions.Select(a => a.Op).Order()))
+                        throw Error("模块执行器与动作目录不兼容。");
+                    policies.Add(feature.Id, policy);
                     Register(feature, Convert.ToHexString(SHA256.HashData(bytes)));
                 }
             foreach (var item in History)

@@ -185,7 +185,7 @@ public sealed partial class Workspace
         {
             foreach (var slot in loaded.Values)
                 if (slot.Runtime != null) await slot.Runtime.DisposeAsync();
-            lock (gate) { loaded.Clear(); store.Dispose(); }
+            lock (gate) { loaded.Clear(); policies.Clear(); builtins.Unload(); store.Dispose(); }
         }
         finally { installing.Release(); }
     }

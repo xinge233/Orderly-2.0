@@ -14,10 +14,15 @@ Push-Location $root
 try {
     . ./scripts/build/Environment.ps1
     Copy-SourceSubset "$fixture/server" @('modules/calendar/backend','modules/calendar/contracts/Agenda.cs',
+        'modules/files/backend','framework/contracts/public/resources',
         'Directory.Build.props','NuGet.Config')
     Set-Location "$fixture/server"
     dotnet restore modules/calendar/backend --locked-mode
     dotnet build modules/calendar/backend --no-restore -c Release
+    foreach ($module in 'calendar','files') {
+        dotnet restore "modules/$module/backend/logic" --locked-mode
+        dotnet build "modules/$module/backend/logic" --no-restore -c Release
+    }
     Copy-SourceSubset "$fixture/ui" @('modules/calendar/frontend','modules/calendar/themes/default',
         'modules/calendar/contracts/view.ts','modules/calendar/contracts/schedule.ts','modules/files/contracts','modules/files/frontend','modules/files/themes/default','themes/global/default','framework/contracts/public',
         'package.json','pnpm-lock.yaml','vite.config.ts')

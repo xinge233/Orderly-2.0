@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <ProjectReference Include="../contracts/public/resources/Orderly.Resources.csproj" />
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.16" />
     <PackageReference Include="SQLitePCLRaw.provider.winsqlite3" Version="3.0.5" />
     <PackageReference Include="ModelContextProtocol.Core" Version="2.5.0" />
