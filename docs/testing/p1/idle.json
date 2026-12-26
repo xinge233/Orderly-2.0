@@ -1,0 +1,125 @@
+{
+  "first": {
+    "time": "2026-12-26T03:05:31.4776036Z",
+    "processes": [
+      {
+        "name": "Orderly",
+        "pid": 7644,
+        "privateMiB": 23.85,
+        "cpuSeconds": 1.578125
+      },
+      {
+        "name": "Calendar",
+        "pid": 14304,
+        "privateMiB": 7.54,
+        "cpuSeconds": 0.421875
+      },
+      {
+        "name": "conhost",
+        "pid": 34012,
+        "privateMiB": 0.75,
+        "cpuSeconds": 0.03125
+      },
+      {
+        "name": "msedgewebview2",
+        "pid": 21068,
+        "privateMiB": 30.3,
+        "cpuSeconds": 1.328125
+      },
+      {
+        "name": "msedgewebview2",
+        "pid": 26548,
+        "privateMiB": 1.91,
+        "cpuSeconds": 0.015625
+      },
+      {
+        "name": "msedgewebview2",
+        "pid": 18912,
+        "privateMiB": 23.74,
+        "cpuSeconds": 0.546875
+      },
+      {
+        "name": "msedgewebview2",
+        "pid": 16968,
+        "privateMiB": 6.45,
+        "cpuSeconds": 0.203125
+      },
+      {
+        "name": "msedgewebview2",
+        "pid": 33080,
+        "privateMiB": 3.06,
+        "cpuSeconds": 0.109375
+      },
+      {
+        "name": "msedgewebview2",
+        "pid": 21880,
+        "privateMiB": 20.4,
+        "cpuSeconds": 0.265625
+      }
+    ],
+    "privateMiB": 118.0,
+    "cpuSeconds": 4.5
+  },
+  "last": {
+    "time": "2026-12-26T03:06:31.9713036Z",
+    "processes": [
+      {
+        "name": "Orderly",
+        "pid": 7644,
+        "privateMiB": 23.83,
+        "cpuSeconds": 1.578125
+      },
+      {
+        "name": "Calendar",
+        "pid": 14304,
+        "privateMiB": 7.54,
+        "cpuSeconds": 0.421875
+      },
+      {
+        "name": "conhost",
+        "pid": 34012,
+        "privateMiB": 0.75,
+        "cpuSeconds": 0.03125
+      },
+      {
+        "name": "msedgewebview2",
+        "pid": 21068,
+        "privateMiB": 30.76,
+        "cpuSeconds": 1.53125
+      },
+      {
+        "name": "msedgewebview2",
+        "pid": 26548,
+        "privateMiB": 1.91,
+        "cpuSeconds": 0.015625
+      },
+      {
+        "name": "msedgewebview2",
+        "pid": 18912,
+        "privateMiB": 23.74,
+        "cpuSeconds": 0.5625
+      },
+      {
+        "name": "msedgewebview2",
+        "pid": 16968,
+        "privateMiB": 6.71,
+        "cpuSeconds": 0.21875
+      },
+      {
+        "name": "msedgewebview2",
+        "pid": 33080,
+        "privateMiB": 3.06,
+        "cpuSeconds": 0.109375
+      },
+      {
+        "name": "msedgewebview2",
+        "pid": 21880,
+        "privateMiB": 18.25,
+        "cpuSeconds": 0.265625
+      }
+    ],
+    "privateMiB": 116.54999999999998,
+    "cpuSeconds": 4.734375
+  },
+  "cpuPercent": 0.024214814931141592
+}

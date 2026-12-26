@@ -1,0 +1,19 @@
+PASS empty.json (4 steps)
+PASS isolated framework build and startup
+PASS isolated server, view and preview builds
+PASS ProviderCases: function/text 声明、调用、回填与严格拒绝
+PASS simultaneous modules, multi-tool, schema, cancellation, view / rule / model parity, audit
+PASS stdio duplicate names, default deny, explicit grant, no re-export, reconnect, disable, remove
+PASS Streamable HTTP loopback server, plaintext token refusal, in-flight revoke, contract changes, cleartext remote refusal
+PASS raw MCP bridge, identity check, selective list/call, stale model and grant, revoke, replay, unload
+PASS invalid arguments, time, mismatched echo and stale generation rejected
+PASS 2025-11-25 discovery, list, query, invalid date
+PASS 2026-07-28 discovery, list, query, invalid date
+PASS missing executable preserved current route
+PASS rejected incompatible candidate; same worker still serving
+PASS concurrent old and new reads
+PASS swaps=4 medianMs=436.4 p95Ms=440.8 maxMs=440.8 unload=ok
+PASS load/unload cycles=4
+PASS calendar.json (22 steps)
+PASS calendar.json (22 steps)
+PASS portable Orderly-2.0-P1-win-x64-20261226-110356.zip EFC1F78EB86CD6FCAF76A524EEAAE23C0B2A8CA897F7DBFF00BF39454820FCA6

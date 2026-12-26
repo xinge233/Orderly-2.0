@@ -2,9 +2,9 @@
 
 归序是一款本地优先的 Windows 个人工作流应用。旧版见 [Orderly](https://github.com/xinge233/Orderly)。
 
-**P0.5** 已分离桌面壳、框架前后端和日程样例。空工作台可独立运行。完整构建附带两个版本的只读日程 MCP 服务，可运行时切换、卸载和重载。当前只加载随程序构建的可信样例，使用虚构数据。外部服务接入、模型调用转换、用户安装第三方包和主题联动在[后续计划](docs/roadmap/README.md)中。
+**P1 · 双向 MCP 只读原型**　归序可以同时管理日程与基础工具，连接外部 stdio 和 Streamable HTTP 服务，并向本机客户端导出一个获准工具。界面、规则、模型格式转换与桥接使用同一执行核心。模型转换使用模拟请求，日程为虚构数据。真实写入、第三方插件安装和主题联动见[路线图](docs/roadmap/README.md)。
 
-![归序 2.0 WebView2 实测截图](docs/testing/p0.5/workbench.png)
+![归序工具目录与实际求和结果](docs/testing/p1/tools.png)
 
 ## 在 Windows x64 运行
 
@@ -19,7 +19,9 @@ pwsh -File scripts/start/Start.ps1
 
 程序位于 `output/app`，分发包位于 `output/release`。在「模块管理」切到 v2.0，返回「我的日程」可看到新增的晚间复盘。测试不兼容版本后，原版本应继续响应。选择「运行记录」查看本次操作和耗时。
 
-[独立构建与预览](docs/development/README.md) · [P0.5 验收与性能](docs/testing/p0.5/README.md) · [P0 基线](docs/testing/p0/README.md)
+要体验 P1，在「模块管理」加载「基础工具」，进入「工具目录」运行 `utility_sum`。也可选择两种模拟模型入口。添加外部服务前请核验程序与目标，stdio 服务将以当前用户权限运行。
+
+[接入服务与配对指南](docs/roadmap/p1.md) · [P1 验收](docs/testing/p1/README.md) · [独立构建与预览](docs/development/README.md) · [P0.5 验收与性能](docs/testing/p0.5/README.md) · [P0 基线](docs/testing/p0/README.md)
 
 ## 项目手册
 
