@@ -7,7 +7,7 @@ Set-Location $root
 function Test-SourceBoundary([string]$file, [string]$body) {
     $source = $body.Replace('\','/')
     if ($file -like 'framework/*') {
-        if ($source -match 'calendar|agenda|日程|utility_sum|utility_echo|orderly-utility|(\.\./)+modules/') { return $false }
+        if ($source -match 'calendar|agenda|\bschedule(?:_\w+)?\b|日程|utility_sum|utility_echo|orderly-utility|(\.\./)+modules/') { return $false }
         if ($file -like 'framework/backend/*' -and $source -match 'WebView2|System.Windows|/desktop/|/frontend/') { return $false }
         if ($file -like 'framework/contracts/public/*' -and $source -match '(\.\./)+internal/') { return $false }
     }
@@ -36,6 +36,8 @@ function Test-BuiltinManifest($m) {
 }
 
 $bad = @(
+    @('framework/backend/Bad.cs','x == "schedule"'),
+    @('framework/desktop/Bad.cs','if(tool.Name=="schedule_create")'),
     @('framework/backend/Bad.cs','using Orderly.Calendar;'),
     @('framework/frontend/Bad.ts','import "../../../modules/demo/index"'),
     @('modules/demo/frontend/bad.ts','import "../../../framework/contracts/internal/desktop"'),
@@ -76,4 +78,4 @@ foreach ($path in $files) {
     }
 }
 if (@(Get-ChildItem docs/decisions -Filter '????.md').Count -lt 10) { throw 'Missing ADR' }
-Write-Host "PASS boundaries, manifest, 6 negative fixtures, $links local links"
+Write-Host "PASS boundaries, manifest, 8 negative fixtures, $links local links"

@@ -21,6 +21,7 @@ public sealed partial class Workspace
             return;
         }
         if (current.Version != old.Version + 1) throw Error("缺少中间迁移。");
+        store.Backup();
         var snapshot = $"migration:{feature.Id}:{old.Version}";
         store.Transaction(() => {
             foreach (var row in store.All<Row>(feature.Id))
@@ -34,11 +35,15 @@ public sealed partial class Workspace
         });
     }
 
-    object Records(Change item, string op, JsonElement args)
+    object Records(PolicyProcess policy, Change item, Capability cap, JsonElement args, List<Row> rows, CancellationToken ct)
     {
-        var policy = (IRecords)policies[item.Source];
-        var result = policy.Evaluate(op, args, store.All<Row>(item.Source), features[item.Source].Fields!);
-        if (result is not RecordProposal proposal) return result;
+        var result = policy.Call(cap.Op, new { args, rows, fields = features[item.Source].Fields }, ct);
+        if (cap.Risk == 0) return result;
+        var proposal = result.Deserialize<RecordProposal>(JsonSerializerOptions.Web)!;
+        if (proposal.Replacement == null || string.IsNullOrWhiteSpace(proposal.Preview) ||
+            proposal.Replacement.Revision != (proposal.Original?.Revision ?? 0) + 1 ||
+            (cap.Op == "create" ? proposal.Original != null : proposal.Original?.Key != proposal.Replacement.Key) ||
+            (cap.Op == "delete") != (proposal.Replacement.Data == null)) throw Error("记录提案无效。");
         return new Plan(item with { Detail = proposal.Preview }, null, proposal.Original, proposal.Replacement, []);
     }
 }

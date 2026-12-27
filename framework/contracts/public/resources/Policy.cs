@@ -7,7 +7,7 @@ public sealed record RecordProposal(Row? Original, Row Replacement, string Previ
 public sealed record FileIntent(string Action, string[] Paths, string? Target, string? Directory, string? Name, bool Overwrite);
 public sealed record FileItem(string Path, bool Folder, long Size, DateTime Modified, string? Hash);
 
-// Only audited, distributed assemblies implement these pure business policies.
+// Only trusted native backends in a separate worker implement these pure business policies.
 public interface IPolicy
 {
     string Id { get; }

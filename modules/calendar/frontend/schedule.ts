@@ -1,6 +1,7 @@
 import { onMounted, ref, computed } from 'vue'
 import type { ResourceContext } from '../../../framework/contracts/public/resource'
 import type { EventData, Item, ScheduleBindings } from '../contracts/schedule'
+import viewCatalog from '../themes/views.json'
 
 export function bindings(context:ResourceContext):ScheduleBindings {
   const dateString=(d:Date)=>new Date(d.getTime()-60000*d.getTimezoneOffset()).toISOString().slice(0,10)
@@ -45,7 +46,7 @@ export function bindings(context:ResourceContext):ScheduleBindings {
 export const manifest = {
   id:'schedule', version:'2.0', viewApi:1, tools:[1,1],
   operations:['list','edit','delete','create'], summary:'今日安排', action:'新建安排',
-  defaultTitle:'日程列表', alternateTitle:'时间轴', event:'reveal', adaptTo:'night'
+  defaultTitle:'日程列表', event:'reveal', views:viewCatalog.views
 }
 export async function summary(context:ResourceContext){
   const date=new Date()

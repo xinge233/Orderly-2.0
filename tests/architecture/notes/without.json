@@ -1,0 +1,4 @@
+[
+  {"expect":{"[data-summary]":2,"#notes":0,"[role=alert]":0}},
+  {"click":"#access","expect":{".policy":17}}
+]

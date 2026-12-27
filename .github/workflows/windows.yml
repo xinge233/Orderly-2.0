@@ -5,7 +5,7 @@ permissions:
 jobs:
   verify:
     runs-on: windows-latest
-    timeout-minutes: 22
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,6 +22,15 @@ jobs:
       - run: ./tests/architecture/ModuleOnly.ps1
       - run: ./scripts/build/Build.ps1 -Portable -Test
       - run: ./scripts/test/Portable.ps1
+      - run: ./scripts/test/Tray.ps1
+      - run: ./tests/architecture/Additional.ps1
+      - run: node tests/assistant/rules.mjs
+      - run: ./tests/upgrade/Test.ps1
+      - shell: pwsh
+        run: |
+          . ./scripts/build/Environment.ps1
+          dotnet restore tests/backup --locked-mode
+          dotnet run -c Release --project tests/backup --no-restore
       - run: ./tests/delivery/Desktop.ps1
       - run: ./tests/delivery/Test.ps1
       - run: ./tests/entry/Test.ps1

@@ -1,0 +1,20 @@
+{
+  "views": [
+    {
+      "variant": "default",
+      "title": "日程列表",
+      "entry": "themes/default/Schedule.vue"
+    },
+    {
+      "variant": "alternate",
+      "title": "时间轴",
+      "entry": "../../themes/modules/calendar/river/Timeline.vue",
+      "match": "night"
+    },
+    {
+      "variant": "month",
+      "title": "月历",
+      "entry": "themes/month/MonthBoard.vue"
+    }
+  ]
+}

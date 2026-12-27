@@ -1,0 +1,4 @@
+{
+  "id": "notes", "label": "测试便笺", "kind": "interval", "dataVersion": 1, "fields": {"body":"内容"},
+  "actions":[{"op":"list","description":"列出测试便笺","parameters":[]}]
+}

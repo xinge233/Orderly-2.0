@@ -1,1 +1,1 @@
-{"compilerOptions":{"target":"ES2022","strict":true,"module":"ESNext","moduleResolution":"Bundler","skipLibCheck":true},"include":["*.ts"]}
+{"compilerOptions":{"target":"ES2022","strict":true,"module":"ESNext","moduleResolution":"Bundler","allowImportingTsExtensions":true,"verbatimModuleSyntax":true,"erasableSyntaxOnly":true,"noEmit":true,"skipLibCheck":true},"include":["*.ts"]}

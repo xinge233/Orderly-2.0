@@ -57,7 +57,7 @@ public sealed partial class Workspace
             (t.Target == null ? !ThemeKey(t.Base) || t.Match != null ||
                 t.Slots != null && (t.Slots.Distinct().Count()!=t.Slots.Length || !t.Slots.Contains("home") ||
                     t.Slots.Any(s=>s is not ("banner" or "home" or "toolbar" or "assistant" or "floating"))) :
-                t.Slots != null || !Owns(t.Target) || t.Base is not ("default" or "alternate") || t.Layout != null))
+                t.Slots != null || !Owns(t.Target) || t.Base is null || !Regex.IsMatch(t.Base, @"\A[a-z][a-z0-9-]{0,31}\z") || t.Layout != null))
             throw Error("请检查主题标识、接口、适用范围和视觉参数。");
         var install = new ThemeInstall(t, Convert.ToHexString(SHA256.HashData(bytes)), true, Path.GetFullPath(path));
         var previous = Appearance().Installed.SingleOrDefault(x => x.Pack.Id == t.Id);

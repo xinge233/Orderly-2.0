@@ -39,3 +39,5 @@ async function exchange(op: Operation|Management, request:Request, track?: (id:n
     channel.postMessage(message)
   })
 }
+
+export function requestsIdle(){return pending.size===0}

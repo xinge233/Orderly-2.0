@@ -11,7 +11,7 @@ namespace Orderly.Runtime;
 
 // One user-issued invitation, one local client, one tool and one activation.
 // The original constructor stays read-only and exports a single built-in read tool.
-// The write-pilot constructor only exports schedule_create and requires approveWrite
+// The write-pilot constructor only exports the trusted create role and requires approveWrite
 // for every actual write.
 public sealed class ReadOnlyExport : IAsyncDisposable
 {
@@ -22,10 +22,11 @@ public sealed class ReadOnlyExport : IAsyncDisposable
     readonly CancellationTokenSource sessionEnd = new();
     readonly Task session;
     readonly Guid secret = Guid.NewGuid();
-    readonly ScheduleWrite? writer;
+    readonly PairedWrite? writer;
     long writeTimeoutTicks = TimeSpan.FromSeconds(60).Ticks;
     volatile bool disconnected;
     volatile bool revoked;
+    public bool IsWrite => writer != null;
     public string Pairing { get; }
     public string Source => route.Source;
     public string Name => route.Tool.Name;
@@ -52,14 +53,14 @@ public sealed class ReadOnlyExport : IAsyncDisposable
         return route;
     }
 
-    static Route ScheduleCreateRoute(ToolHub hub)
+    static Route PairedCreateRoute(ToolHub hub)
     {
-        if (hub.Workspace is not { } workspace) throw new UnauthorizedAccessException("仅能导出已启用的新建安排工具。");
-        var route = hub.Routes().SingleOrDefault(r => r.Source == "schedule" && r.Tool.Name == "schedule_create");
-        var capability = workspace.Tools.SingleOrDefault(c => c.Source == "schedule" && c.Tool.Name == "schedule_create" && c.Op == "create");
+        if (hub.Workspace is not { } workspace) throw new UnauthorizedAccessException("仅能导出已启用的新建工具。");
+        var capability = workspace.Tools.SingleOrDefault(c => c.Tool.Name == workspace.PairedCreate && c.Op == "create" && c.Risk == 1);
+        var route = hub.Routes().SingleOrDefault(r => r.Source == capability?.Source && r.Tool.Name == workspace.PairedCreate);
         if (route == null || capability == null || route.Builtin || !route.Allowed || route.Tool.ReadOnly ||
-            capability.Version != route.Version || !capability.Access.Enabled || !workspace.Owns("schedule"))
-            throw new UnauthorizedAccessException("仅能导出已启用的新建安排工具。");
+            capability.Version != route.Version || !capability.Access.Enabled || !workspace.Owns(capability.Source))
+            throw new UnauthorizedAccessException("仅能导出已启用的新建工具。");
         return route;
     }
 
@@ -71,7 +72,7 @@ public sealed class ReadOnlyExport : IAsyncDisposable
     // client cancellation or disposal. Returning true after cancellation cannot
     // write; every actual write asks approveWrite again.
     public ReadOnlyExport(ToolHub hub, string root, Func<int, Task<bool>> confirm, Func<string, CancellationToken, Task<bool>> approveWrite)
-        : this(hub, ScheduleCreateRoute(hub), root, confirm, approveWrite ?? throw new ArgumentNullException(nameof(approveWrite)), true) { }
+        : this(hub, PairedCreateRoute(hub), root, confirm, approveWrite ?? throw new ArgumentNullException(nameof(approveWrite)), true) { }
 
     ReadOnlyExport(ToolHub hub, Route route, string root, Func<int, Task<bool>> confirm,
         Func<string, CancellationToken, Task<bool>>? approveWrite, bool write)
@@ -79,7 +80,7 @@ public sealed class ReadOnlyExport : IAsyncDisposable
         this.hub = hub;
         this.route = route;
         if (write)
-            writer = new ScheduleWrite(hub, hub.Workspace!, route, approveWrite!, () => WriteApprovalTimeout, WriteAvailable);
+            writer = new PairedWrite(hub, hub.Workspace!, route, approveWrite!, () => WriteApprovalTimeout, WriteAvailable);
         var id = Guid.NewGuid();
         Pairing = $"{Environment.ProcessId}.{id:N}.{secret:N}";
         pipe = new($"Orderly-{id:N}", PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
@@ -128,7 +129,7 @@ public sealed class ReadOnlyExport : IAsyncDisposable
                     try
                     {
                         if (!WriteAvailable() || request.Params?.Name != Name)
-                            return ScheduleWrite.Error("未获授权或工具不可用，未写入。");
+                            return PairedWrite.Error("未获授权或工具不可用，未写入。");
                         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(live.Token, ct);
                         using var window = CancellationTokenSource.CreateLinkedTokenSource(cancel.Token);
                         window.CancelAfter(WriteApprovalTimeout);
@@ -143,7 +144,7 @@ public sealed class ReadOnlyExport : IAsyncDisposable
                     }
                     catch
                     {
-                        return ScheduleWrite.Error("操作未完成，未写入。");
+                        return PairedWrite.Error("操作未完成，未写入。");
                     }
                 }
                 try

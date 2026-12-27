@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {ref,onMounted} from 'vue'
-import {CloudOff, PanelsTopLeft, Network, PackageOpen, Activity, ChevronRight, Check} from '@lucide/vue'
+import {ArchiveRestore,CloudOff, PanelsTopLeft, Network, PackageOpen, Activity, ChevronRight, Check} from '@lucide/vue'
 import {desktop as state,settings} from './system'
 
 const digest=ref(''),busy=ref(false),error=ref(''),notice=ref('')
@@ -16,7 +16,7 @@ async function act(action:string,fields:Record<string,unknown>={}){
 const switches=[
   {key:'offline',title:'离线模式',info:'停用云端助手与在线更新，断开外部服务并暂停原生扩展。退出离线后需手动重连。'},
   {key:'floating',title:'显示桌面悬浮球',info:'从桌面打开工作台、安排或助手。'},
-  {key:'resident',title:'关闭后驻留托盘',info:'保留当前窗口状态。可从托盘菜单完全退出归序。'}
+  {key:'resident',title:'关闭后驻留托盘',info:'首页空闲且没有草稿或待办操作时释放界面。可从托盘菜单完全退出归序。'}
 ] as const
 onMounted(()=>act('system'))
 </script>
@@ -56,6 +56,12 @@ onMounted(()=>act('system'))
           <button id="import-release" class="border" :disabled="busy||!(/^[a-f0-9]{64}$/i.test(digest))" @click="act('localPackage',{digest})">选择 ZIP<ChevronRight :size="16"/></button>
         </div>
       </details>
+    </article>
+    <article>
+      <h2><ArchiveRestore :size="19"/> 资料备份与还原</h2>
+      <p>备份当前工作区数据库，不包含实际文件。备份未加密，请妥善保管。还原仅限本资料目录，会退出归序并清除授权。</p>
+      <button id="backup" class="border" :disabled="busy" @click="act('backup')">创建备份</button>
+      <button id="restore" class="link" :disabled="busy" @click="act('restore')">选择备份并还原</button>
     </article>
     <article>
       <h2><Activity :size="19"/> 故障诊断</h2>

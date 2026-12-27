@@ -6,7 +6,7 @@ internal sealed record ExternalWriteReceipt(string RequestId, string Tool, strin
 
 // Idempotency receipts for the external MCP write pilot. A receipt is written
 // inside the same workspace transaction as the record itself, so a crash can
-// never leave a committed schedule entry without its requestId receipt.
+// never leave a committed record without its requestId receipt.
 public sealed partial class Workspace
 {
     readonly HashSet<string> externalWriting = new(StringComparer.Ordinal);

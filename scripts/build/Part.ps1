@@ -1,16 +1,27 @@
 #Requires -Version 7.4
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('calendar','files')][string]$Module,
-    [Parameter(Mandatory)][ValidateSet('backend','frontend','default','alternate')][string]$Part
+    [Parameter(Mandatory)][ValidatePattern('^[a-z][a-z0-9-]{0,47}$')][string]$Module,
+    [Parameter(Mandatory)][ValidatePattern('^[a-z][a-z0-9-]{0,31}$')][string]$Part
 )
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 Push-Location (Resolve-Path "$PSScriptRoot/../..")
 try {
     . ./scripts/build/Environment.ps1
+    if (!(Test-Path "modules/$Module/actions.json")) {
+        throw "Unknown module '$Module' (modules/$Module/actions.json was not found)"
+    }
     $feature=Get-Content "modules/$Module/actions.json" -Raw|ConvertFrom-Json
     $id=$feature.id
+    $views=@()
+    if (Test-Path "modules/$Module/themes/views.json") {
+        $manifest=Get-Content "modules/$Module/themes/views.json" -Raw|ConvertFrom-Json
+        $views=@($manifest.views|ForEach-Object {$_.variant})
+    }
+    if ($Part -notin @('backend','frontend') -and $Part -notin $views) {
+        throw "Unknown part '$Part' for $Module. Declared views: $($views -join ', ')"
+    }
     $build=[guid]::NewGuid().ToString('N')
     $out=[IO.Directory]::CreateDirectory("$PWD/output/parts/$id-$Part-$build").FullName
     if ($Part -eq 'backend') {
@@ -26,8 +37,10 @@ try {
             pnpm exec vue-tsc --noEmit -p "modules/$Module/frontend"
             pnpm exec vite build --config vite.config.ts --mode $id --outDir "$out/ui/extensions/$id"
         } else {
-            if ($Part -eq 'alternate') {pnpm exec vue-tsc --noEmit -p themes/modules}
-            else {pnpm exec vue-tsc --noEmit -p "modules/$Module/frontend"}
+            pnpm exec vue-tsc --noEmit -p "modules/$Module/frontend"
+            if ($Part -ne 'default') {
+                pnpm exec vue-tsc --noEmit -p themes/modules
+            }
             node scripts/build/Views.mjs "$out/ui" "$id/$Part"
         }
     }

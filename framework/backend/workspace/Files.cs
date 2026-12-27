@@ -5,7 +5,7 @@ namespace Orderly.Runtime;
 
 public sealed partial class Workspace
 {
-    object Browse(IFiles policy, string op, JsonElement args, CancellationToken ct)
+    object Browse(PolicyProcess policy, string op, JsonElement args, CancellationToken ct)
     {
         var path = Relative(Text(args, "path"), true);
         var start = ResolvePath(path);
@@ -34,18 +34,17 @@ public sealed partial class Workspace
                 catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or InvalidDataException) { skipped++; }
             }
         }
-        rows = policy.Filter(op, args, rows, path => Scan(Relative(path), ct)?.Hash);
+        rows = policy.Filter(op, args, rows, path => Scan(Relative(path), ct)?.Hash, ct);
         return new { rows, skipped };
     }
 
     static string Recovery(string id, int index) => Path.Join(Vault, $"{id}-{index}");
-    object Files(Change item, string op, JsonElement args, CancellationToken ct)
+    object Files(PolicyProcess policy, Change item, string op, JsonElement args, CancellationToken ct)
     {
-        var policy = (IFiles)policies[item.Source];
         if (op is "list" or "search" or "info" or "duplicates") return Browse(policy, op, args, ct);
         ResolvePath("");
-        var (action, paths, destination, directory, name, overwrite) = policy.Propose(op, args);
-        if (action is not ("copy" or "move" or "mkdir" or "recycle" or "rename") || paths.Length is < 1 or > 32)
+        var (action, paths, destination, directory, name, overwrite) = policy.Call(op, new { args }, ct).Deserialize<FileIntent>(JsonSerializerOptions.Web)!;
+        if (action != (op == "batch" ? Text(args, "action") : op) || action is not ("copy" or "move" or "mkdir" or "recycle" or "rename") || paths.Length is < 1 or > 32)
             throw Error("文件提案无效。");
         List<Step> steps = [];
         List<string> details = [root!];

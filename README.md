@@ -2,6 +2,8 @@
 
 归序是一款本地优先的 Windows 个人工作流应用。旧版见 [Orderly](https://github.com/xinge233/Orderly)。
 
+**P5 · 2.0.0-alpha.5**　日程和文件后端可逐次批准后热替换，新增月历、数据库备份和托盘空闲回收。参看[使用与边界](docs/roadmap/p5.md)、[后端制作与迁移](docs/plugins/backends.md)和[实测记录](docs/testing/p5/README.md)。
+
 **P4 · Windows 个人试用版**　支持当前用户安装与 ZIP、手动更新、离线助手和本机诊断。桌面悬浮球、托盘驻留和 MCP 新建日程试点均默认关闭。参看[安装与使用](docs/roadmap/p4.md)、[实测与限制](docs/testing/p4/README.md)。
 
 **P3 · 工作台与两级主题**　切换晴川和星野时，日程和文件管理可以自动更换视图，也可以按模块锁定或记住每套搭配。参看[使用与恢复](docs/roadmap/p3.md)、[开发主题](docs/plugins/themes.md)和[桌面实测](docs/testing/p3/README.md)。

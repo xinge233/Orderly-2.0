@@ -61,6 +61,9 @@ public sealed partial class Workspace
             if ((dir.Attributes & FileAttributes.ReparsePoint) != 0) throw Error("不支持链接目录。");
         return Identity(path, true);
     }
+    readonly ReaderWriterLockSlim reading = new();
+    CancellationTokenSource rootChange = new();
+
     public void AuthorizeRoot(string? path)
     {
         lock (gate)
@@ -72,8 +75,16 @@ public sealed partial class Workspace
                 store.Put("access", "identity", token);
                 Expire(c => features.TryGetValue(c.Source, out var f) && f.Kind == "filesystem");
             });
-            root = full;
-            identity = token;
+            rootChange.Cancel();
+            reading.EnterWriteLock();
+            try
+            {
+                rootChange.Dispose();
+                rootChange = new();
+                root = full;
+                identity = token;
+            }
+            finally { reading.ExitWriteLock(); }
         }
     }
 

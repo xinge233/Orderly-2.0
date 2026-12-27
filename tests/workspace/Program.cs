@@ -7,7 +7,9 @@ var dist = Path.GetFullPath(args[0]);
 if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
 var crash = args.Contains("--crash");
 var seed = args.Contains("--appearance-fixture");
-var home = seed || crash ? args[^1] : Path.Combine(Path.GetFullPath(".dev/tests"), Guid.NewGuid().ToString("N"));
+var home = seed || crash ? args[^1] : args.Length == 3 && args[1] == "--fixture"
+    ? Path.Combine(Path.GetFullPath(".dev/tests"), Guid.ParseExact(args[2], "N").ToString("N"))
+    : throw new InvalidOperationException("Use tests/workspace/Test.ps1 to create the filesystem fixture.");
 if (seed && !Path.GetFullPath(home).StartsWith(Path.GetFullPath(".dev/tests/ui-"),StringComparison.OrdinalIgnoreCase))
     throw new InvalidOperationException("Invalid fixture directory");
 var dir = Directory.CreateDirectory(seed ? Path.Join(home+"-fixtures","files") : Path.Combine(home,"files")).FullName;
@@ -99,12 +101,9 @@ var outside = Path.Join(external,"x.txt");
 File.WriteAllText(outside,"outside");
 if (!TestLinks.CreateHardLinkW(FileAt("link.txt"),outside,0)) throw new IOException("Hardlink fixture failed");
 await Reject(()=>Call("files_info",new { path="link.txt" }),"hard link refused");
-var junction = new ProcessStartInfo("pwsh.exe") { UseShellExecute=false, CreateNoWindow=true,
-    ArgumentList = { "-NoProfile", "-Command", "$ErrorActionPreference='Stop'; $null=New-Item -ItemType Junction -Path $env:TEST_LINK -Target $env:TEST_TARGET" } };
-junction.Environment.Remove("DEEPSEEK_API_KEY");
-junction.Environment["TEST_LINK"]=FileAt("junction");
-junction.Environment["TEST_TARGET"]=external;
-using (var ps=Process.Start(junction)!) { await ps.WaitForExitAsync(); if(ps.ExitCode!=0) throw new Exception("Junction fixture failed"); }
+var junction = new DirectoryInfo(FileAt("junction"));
+Check(junction.Attributes.HasFlag(FileAttributes.ReparsePoint) && File.ReadAllText(FileAt("junction/x.txt"))=="outside",
+    "real directory junction fixture");
 await Reject(()=>Call("files_recycle",new { path="junction/x.txt" }),"directory junction refused");
 var copy = new { path = "a.txt", target = "b.txt", overwrite = true };
 var replaced = Confirm(await Plan("files_copy",copy));
@@ -250,6 +249,9 @@ Check(reopened.History.Single(c => c.Id == pending).State == "expired" && Read("
     Read("b.txt") == "two" && reopened.History.All(c => c.State != "uncertain"),"restart recovery and stale confirmation");
 }
 var updated = Path.Join(home,"upgrade");
+Directory.CreateDirectory(Path.Join(updated, "workers"));
+foreach (var file in Directory.GetFiles(Path.Join(dist,"workers")))
+    File.Copy(file, Path.Join(updated,"workers",Path.GetFileName(file)));
 var layouts = Directory.CreateDirectory(Path.Join(updated,"features")).FullName;
 File.Copy(Path.Join(dist,"features","schedule.dll"),Path.Join(layouts,"schedule.dll"));
 var schema = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Join(dist,"features","calendar.json")))!;

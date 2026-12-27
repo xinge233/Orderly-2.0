@@ -36,7 +36,7 @@ sealed partial class Workbench
         var ws = hub.Workspace!;
         var action = Field("action");
         object State() => new {
-            settings.Offline, ws.Root, ws.Packages, ws.History, cloud.Configured, model = DeepSeek.Model,
+            settings.Offline, ws.Root, ws.Packages, ws.Backends, ws.History, cloud.Configured, model = DeepSeek.Model,
             tools = ws.Tools.Select(c => new { c.Source, c.Tool.Name, c.Tool.Description, c.Risk, c.Access }).ToArray()
         };
         if (action == "appearance") return ws.Appearance(safeMode);
@@ -64,7 +64,7 @@ sealed partial class Workbench
                 var tool = ws.Tools.Single(c => c.Source == Field("source") && c.Op == Field("operation"));
                 if (action=="rule")
                 {
-                    if (tool.Risk>1 || tool.Risk==1 && tool.Tool.Name!="schedule_create") throw new UnauthorizedAccessException("此操作不支持本地指令。");
+                    if (tool.Risk>1 || tool.Risk==1 && tool.Tool.Name!=ws.LocalCreate) throw new UnauthorizedAccessException("此操作不支持本地指令。");
                     return (await hub.RuleAsync(tool.Source,tool.Tool.Name,tool.Version,message.GetProperty("args"),operation.Token)).Result;
                 }
                 return (await hub.ExecuteAsync(tool.Source, tool.Tool.Name, tool.Version, message.GetProperty("args"), operation.Token)).Result;
@@ -86,7 +86,7 @@ sealed partial class Workbench
                 case "github": case "localPackage":
                     return SystemState(await UpdateAsync(action=="localPackage",action=="localPackage" ? Field("digest") : "",cancel.Token));
                 case "shareCreate": await ShareCreateAsync(); return SystemState();
-                case "stopCreate": if (export?.Name=="schedule_create") await RevokeAsync(); return SystemState();
+                case "stopCreate": if (export?.IsWrite==true) await RevokeAsync(); return SystemState();
                 case "root":
                     var folder = new OpenFolderDialog { Title = "选择本地工作目录" };
                     if (folder.ShowDialog(this) != true ||
@@ -122,6 +122,32 @@ sealed partial class Workbench
                     if (safeMode) throw new InvalidDataException("安全模式已禁用外部主题。");
                     ws.ChangeTheme(Field("theme"), action, s => Review(action=="removeTheme"?"卸载主题":"启用主题",s));
                     return ws.Appearance();
+                case "backup":
+                    return SystemState("已创建工作区备份 " + await Task.Run(ws.Backup));
+                case "restore":
+                    if (TestRun || calls.Count != 1 || export != null) throw new InvalidOperationException("请先结束进行中的请求和配对。");
+                    var restore = new OpenFileDialog { Filter="工作区备份|*.orderly-backup", CheckFileExists=true };
+                    if (restore.ShowDialog(this) != true || !Review("还原并退出",
+                        "将关闭归序，未保存的草稿会丢失。程序会先保留当前数据库，再还原同一资料目录的备份。\n" +
+                        "不会恢复实际文件或执行授权。文件与旧记录可能不一致，请核对后再操作。\n" + restore.FileName))
+                        throw new OperationCanceledException();
+                    restoreFile = restore.FileName;
+                    quitting = true;
+                    _ = Dispatcher.BeginInvoke(new Action(Close));
+                    return SystemState("正在关闭工作区");
+                case "replaceBackend": case "resetBackend":
+                    if (safeMode) throw new InvalidDataException("安全模式不允许替换后端。");
+                    var backend = Field("source");
+                    string? path = null;
+                    if (action == "replaceBackend")
+                    {
+                        var picker = new OpenFileDialog { Filter = "可信本机后端|*.orderly-backend", CheckFileExists = true };
+                        if (picker.ShowDialog(this) != true) throw new OperationCanceledException();
+                        path = picker.FileName;
+                    }
+                    await ws.ReplaceBackendAsync(backend, path, s => Review("替换后端", s), cancel.Token);
+                    if (export?.Source == backend) await RevokeAsync();
+                    break;
                 case "install":
                     Online();
                     var file = new OpenFileDialog { Filter = "归序模块|*.orderly", CheckFileExists = true };

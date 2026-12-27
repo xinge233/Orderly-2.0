@@ -3,7 +3,7 @@ import type { ThemePack, Profile, Installation, Preset, DesktopEntry } from '../
 import type { Controller } from '../../../contracts/public/resource'
 import type { Feature } from '../../../contracts/internal/desktop'
 import { manage, preview } from '../api/bridge'
-import { choose, defaults, validateController, matchesView, accent } from './resolve'
+import { choose, defaults, declaredViews, releaseAll, validateController, matchesView, accent } from './resolve'
 import { evaluate } from './program'
 import { family,initial,shells } from '../../../../themes/global'
 
@@ -30,12 +30,34 @@ export const variables=computed(()=>({
 }))
 export const catalog=computed<ThemePack[]>(()=>[
   ...shells.map(x=>x.pack),
-  ...Object.values(controllers.value).flatMap(({manifest:m})=>[
-    {id:m.id+'-default',target:m.id,base:'default',api:1,title:m.defaultTitle,version:'1.0.0'},
-    {id:m.id+'-alternate',target:m.id,base:'alternate',api:1,title:m.alternateTitle,match:m.adaptTo,version:'1.0.0'}
-  ]),
+  ...Object.values(controllers.value).flatMap(({manifest:m})=>declaredViews(m).map(v=>{
+    const pack:ThemePack={id:m.id+'-'+v.variant,target:m.id,base:v.variant,api:1,title:v.title,version:'1.0.0'}
+    if(v.match)pack.match=v.match
+    if(v.accent)pack.accent=v.accent
+    if(v.radius!=null)pack.radius=v.radius
+    return pack
+  })),
   ...installed.value.filter(i=>i.enabled).map(i=>i.pack)
 ])
+
+// ViewHost registers one guard per mounted module view. The map is keyed by an
+// internal token so keep-alive instances stay tracked until they really unmount.
+type ReleaseCheck=()=>boolean
+const mountedViews=new Map<symbol,ReleaseCheck>()
+export function trackView(check:ReleaseCheck){
+  const token=Symbol('view')
+  mountedViews.set(token,check)
+  return ()=>{mountedViews.delete(token)}
+}
+/**
+ * True only when every mounted view reports that releasing it cannot lose an
+ * unsaved edit or an operation in flight. Unknown models, missing guards,
+ * thrown guards and appearance commits in progress all answer false.
+ */
+export function canReleaseViews():boolean{
+  if(pending.value)return false
+  return releaseAll(mountedViews.values())
+}
 
 const subscribers=new Set<Parameters<DesktopEntry['subscribe']>[0]>()
 export function floating(open:DesktopEntry['open']):DesktopEntry{
@@ -188,5 +210,5 @@ export async function initialize(features:Feature[]){
   warning.value=[...notices,warning.value].filter(Boolean).join('。')
 }
 export function release(){
-  links.forEach(link=>link.remove());links.clear();subscribers.clear()
+  links.forEach(link=>link.remove());links.clear();subscribers.clear();mountedViews.clear()
 }

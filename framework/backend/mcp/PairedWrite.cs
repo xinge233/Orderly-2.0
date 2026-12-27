@@ -7,12 +7,12 @@ using ModelContextProtocol.Protocol;
 
 namespace Orderly.Runtime;
 
-// One narrowly scoped external write: creating a schedule entry with a local
+// One narrowly scoped external write: creating a record with a local
 // per-call approval and an explicit caller-supplied idempotency key. Reachable
 // only through the explicit ReadOnlyExport write pilot constructor.
-sealed class ScheduleWrite
+sealed class PairedWrite
 {
-    static readonly string[] Fields = ["title", "start", "end", "place", "category", "notes"];
+    readonly Dictionary<string,string> fields;
 
     readonly ToolHub hub;
     readonly Workspace workspace;
@@ -22,9 +22,10 @@ sealed class ScheduleWrite
     readonly Func<bool> available;
     public Tool Tool { get; }
 
-    public ScheduleWrite(ToolHub hub, Workspace workspace, Route route, Func<string, CancellationToken, Task<bool>> approve,
+    public PairedWrite(ToolHub hub, Workspace workspace, Route route, Func<string, CancellationToken, Task<bool>> approve,
         Func<TimeSpan> timeout, Func<bool> available)
     {
+        fields = workspace.Features.Single(f => f.Id == route.Source).Fields!;
         this.hub = hub;
         this.workspace = workspace;
         this.route = route;
@@ -46,7 +47,7 @@ sealed class ScheduleWrite
         };
         input["required"]!.AsArray().Add("requestId");
         var description = route.Tool.Description +
-            "（外部 MCP 试点：仅新建安排；每次实际写入前都需要在本机逐次批准，批准后可在操作记录中撤销。）";
+            "（外部 MCP 试点：仅新建记录；每次实际写入前都需要在本机逐次批准，批准后可在操作记录中撤销。）";
         var inputSchema = JsonSerializer.SerializeToElement(input);
         var outputSchema = JsonSerializer.SerializeToElement(new JsonObject
         {
@@ -122,7 +123,7 @@ sealed class ScheduleWrite
             }
             catch (Exception)
             {
-                return Error("安排参数无效或工具不可用，未写入。");
+                return Error("记录参数无效或工具不可用，未写入。");
             }
 
             if (invocation.Result.ValueKind != JsonValueKind.Object ||
@@ -186,7 +187,7 @@ sealed class ScheduleWrite
         }
         catch (InvalidDataException)
         {
-            return Error("参数不符合新建安排契约，未写入。");
+            return Error("参数不符合新建记录契约，未写入。");
         }
         catch (OperationCanceledException)
         {
@@ -211,10 +212,10 @@ sealed class ScheduleWrite
         try { workspace.Cancel(id); } catch { }
     }
 
-    static JsonElement WorkspaceArgs(JsonElement args)
+    JsonElement WorkspaceArgs(JsonElement args)
     {
         var node = new JsonObject();
-        foreach (var name in Fields)
+        foreach (var name in fields.Keys)
             if (args.TryGetProperty(name, out var value)) node[name] = value.GetString()!;
         return JsonSerializer.SerializeToElement(node);
     }
@@ -222,24 +223,19 @@ sealed class ScheduleWrite
     static string Fingerprint(JsonElement workspaceArgs) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(workspaceArgs.GetRawText())));
 
-    static string Detail(string requestId, JsonElement workspaceArgs, JsonElement pending)
+    string Detail(string requestId, JsonElement workspaceArgs, JsonElement pending)
     {
         string Field(string name) => Clean(workspaceArgs.TryGetProperty(name, out var value) ? value.GetString() ?? "" : "");
         string Show(string value) => value.Length == 0 ? "（未填写）" : value;
         var lines = new List<string>
         {
-            "外部 MCP 客户端请求新建一条安排。",
+             $"外部 MCP 客户端请求新建一条{workspace.PairedNoun}。",
             "仅本次批准有效；批准后才会写入本机工作区，并可在「操作与恢复」中撤销。",
             "提交前拒绝、超时、撤权或检测到连接断开均不会写入。",
             "",
-            "标题：" + Show(Field("title")),
-            "开始：" + Field("start"),
-            "结束：" + Field("end"),
-            "地点：" + Show(Field("place")),
-            "分类：" + Show(Field("category")),
-            "备注：" + Show(Field("notes")),
-            "请求标识：" + Clean(requestId),
         };
+        foreach (var field in fields) lines.Add(field.Value + "：" + Show(Field(field.Key)));
+        lines.Add("请求标识：" + Clean(requestId));
         if (pending.TryGetProperty("detail", out var preview) && preview.GetString() is string text)
         {
             var first = text.Split('\n')[0].Trim();
@@ -247,7 +243,7 @@ sealed class ScheduleWrite
                 lines.Add("提示：" + Clean(first));
         }
         lines.Add("");
-        lines.Add("来源：本机桥接 · schedule_create");
+        lines.Add("来源：本机桥接 · " + route.Tool.Name);
         return string.Join("\n", lines);
     }
 

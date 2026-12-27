@@ -23,7 +23,7 @@ static class Program
 sealed partial class Workbench : Window
 {
     const string Origin = "https://orderly.example/index.html";
-    readonly WebView2 view = new();
+    WebView2 view = new();
     ToolHub hub = new();
     DeepSeek cloud = null!;
     readonly List<ModuleDefinition> extras = [];
@@ -47,7 +47,7 @@ sealed partial class Workbench : Window
                 (System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift))
             {
                 e.Handled = true;
-                if (view.CoreWebView2 != null && !changing && Approve("以安全模式重新加载内置外观？未保存的表单会丢失。已安装的外观将暂停。"))
+                if (!released && view.CoreWebView2 != null && !changing && Approve("以安全模式重新加载内置外观？未保存的表单会丢失。已安装的外观将暂停。"))
                 {
                     this.safeMode = true;
                     hub.Workspace!.Preferences(null);
@@ -57,7 +57,7 @@ sealed partial class Workbench : Window
         };
         StateChanged += (_,_) =>
         {
-            if (!closing && view.CoreWebView2?.Source == Origin)
+            if (!closing && !released && view.CoreWebView2?.Source == Origin)
                 _ = view.CoreWebView2.ExecuteScriptAsync(WindowState == WindowState.Minimized
                     ? "document.body.classList.add('minimized')" : "document.body.classList.remove('minimized')");
         };
@@ -83,15 +83,26 @@ sealed partial class Workbench : Window
         Closing += async (_, ev) =>
         {
             if (done) return;
-            if (!quitting && !closing && Result==0 && !TestRun && !safeMode && HideToTray()) { ev.Cancel=true; return; }
+            if (!quitting && !closing && Result==0 && !TestRun && !safeMode && HideToTray()) { ev.Cancel=true; ArmRelease(); return; }
             ev.Cancel = true;
             if (closing) return;
             closing = true;
-            try { DisposeEntry(); await RevokeAsync(); await hub.DisposeAsync(); }
+            idleTimer.Stop();
+            try
+            {
+                DisposeEntry();
+                await RevokeAsync();
+                await hub.DisposeAsync();
+                if (restoreFile != null)
+                {
+                    var preserved = await Task.Run(() => Workspace.RestoreBackup(profileHome, restoreFile));
+                    MessageBox.Show(this, "已还原数据库。重新启动归序后请重新授权。还原前副本位于\n" + preserved, "归序");
+                }
+            }
             catch (Exception ex) { Fail(ex); }
             finally
             {
-                view.Dispose();
+                if (!released) view.Dispose();
                 done = true;
                 _ = Dispatcher.InvokeAsync(Close);
             }
@@ -117,7 +128,9 @@ sealed partial class Workbench : Window
     {
         var home = smoke || measure || idle ? output : Environment.GetEnvironmentVariable("ORDERLY_HOME") ??
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Orderly2");
-        hub = new() { Workspace = new(home, AppContext.BaseDirectory) };
+        hub = new() { Workspace = new(home, AppContext.BaseDirectory, safeMode) };
+        var target = hub.Workspace.EntryTarget;
+        SetEntryTarget(target?.Id, target?.Label);
         LoadSystem(home);
         cloud = new(hub);
         Environment.SetEnvironmentVariable("DEEPSEEK_API_KEY", null, EnvironmentVariableTarget.Process);
@@ -143,7 +156,15 @@ sealed partial class Workbench : Window
                 extras.Add(builtIn);
             }
         }
-        var profile = Path.Combine(home, "webview");
+        profileHome = home;
+        idleTimer.Tick += CheckIdle;
+        idleTimer.Start();
+        await OpenWebAsync();
+    }
+
+    async Task OpenWebAsync()
+    {
+        var profile = Path.Combine(profileHome, "webview");
         if (measure && Environment.GetEnvironmentVariable("ORDERLY_FRESH_PROFILE") == "1")
             profile = Path.Combine(output, "profiles", Guid.NewGuid().ToString("N"));
         var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: profile);
@@ -172,7 +193,7 @@ sealed partial class Workbench : Window
 
     async void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        if (closing || e.Source != Origin || e.WebMessageAsJson.Length > 65536) return;
+        if (closing || released || e.Source != Origin || e.WebMessageAsJson.Length > 65536) return;
         int id = -1;
         string? op = null;
         try
@@ -181,9 +202,15 @@ sealed partial class Workbench : Window
             var message = doc.RootElement;
             id = message.GetProperty("id").GetInt32();
             op = message.GetProperty("op").GetString();
+            lastUse = DateTime.UtcNow;
             if (op == "ready")
             {
                 RefreshEntry();
+                if (wakePage is string page)
+                {
+                    wakePage = null;
+                    Send(new { navigate=page });
+                }
                 if ((smoke || measure || idle) && !sampled)
                 {
                     sampled = true;
@@ -226,7 +253,7 @@ sealed partial class Workbench : Window
 
     void Send(object value)
     {
-        if (!closing && view.CoreWebView2.Source == Origin)
+        if (!closing && !released && view.CoreWebView2?.Source == Origin)
             view.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(value, JsonSerializerOptions.Web));
     }
 }

@@ -1,7 +1,5 @@
 using Orderly.Contracts;
-using System.Runtime.Loader;
 using ModelContextProtocol.Protocol;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Encodings.Web;
 
@@ -21,14 +19,17 @@ public sealed partial class Workspace : IDisposable, IAsyncDisposable
     static readonly JsonSerializerOptions Display = new(JsonSerializerDefaults.Web) { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     readonly object gate = new();
     readonly Store store;
-    readonly AssemblyLoadContext builtins = new("distributed-policies", isCollectible: true);
-    readonly Dictionary<string, IPolicy> policies = [];
     readonly Dictionary<string, Feature> features = [];
     readonly Dictionary<string, Capability> capabilities = [];
     readonly string[] protectedPaths;
     string? root, identity;
     readonly HashSet<string> confirming = [];
     readonly HashSet<string> interrupted = [];
+    public sealed record Contribution(string Id, bool QuickEntry, bool LocalCreate, bool PairedCreate, string? Noun);
+    public Feature? EntryTarget { get; }
+    public string? LocalCreate { get; }
+    public string? PairedCreate { get; }
+    internal string? PairedNoun { get; }
     public Feature[] Features => features.Values.ToArray();
     public string? Root { get { lock (gate) return root; } }
     public Capability[] Tools { get { lock (gate) return capabilities.Values.ToArray(); } }
@@ -48,8 +49,11 @@ public sealed partial class Workspace : IDisposable, IAsyncDisposable
     static string Id() => Guid.NewGuid().ToString("N");
     static InvalidDataException Error(string message) => new(message);
 
-    public Workspace(string home, string distribution)
+    public Workspace(string home, string distribution, bool safeMode = false)
     {
+        distributionRoot = Path.GetFullPath(distribution);
+        backendHome = Path.Combine(home, "backends");
+        recoveryMode = safeMode;
         packageHome = Path.Combine(home, "packages");
         protectedPaths = Protected(home, distribution);
         store = new(home);
@@ -65,18 +69,31 @@ public sealed partial class Workspace : IDisposable, IAsyncDisposable
                     var feature = JsonSerializer.Deserialize<Feature>(bytes, JsonSerializerOptions.Web)!;
                     if (feature.Id is null || !System.Text.RegularExpressions.Regex.IsMatch(feature.Id, @"\A[a-z][a-z0-9-]{0,47}\z"))
                         throw Error("无效的内置资源标识。");
-                    // Only application build outputs, never packages from the user profile.
-                    var binary = File.ReadAllBytes(Path.Combine(path, feature.Id + ".dll"));
-                    using var input = new MemoryStream(binary);
-                    var type = builtins.LoadFromStream(input).GetTypes().Single(t => typeof(IPolicy).IsAssignableFrom(t));
-                    var policy = (IPolicy)Activator.CreateInstance(type)!;
-                    if (feature.ToolApi != 1 || policy.ApiVersion != 1 || policy.Id != feature.Id ||
-                        (feature.Kind == "interval" ? policy is not IRecords : policy is not IFiles) ||
-                        !policy.Operations.Order().SequenceEqual(feature.Actions.Select(a => a.Op).Order()))
-                        throw Error("模块执行器与动作目录不兼容。");
-                    policies.Add(feature.Id, policy);
-                    Register(feature, Convert.ToHexString(SHA256.HashData(bytes)));
+                    var contract = Digest(bytes);
+                    AddBackend(feature, contract, Path.Combine(path, feature.Id + ".dll"));
+                    Register(feature, contract);
                 }
+            // Only the application distribution may contribute host roles.
+            foreach (var feature in Features)
+            {
+                var role = Path.Combine(path, feature.Id + ".roles");
+                if (!File.Exists(role)) continue;
+                var spec = JsonSerializer.Deserialize<Contribution>(File.ReadAllBytes(role), Strict)!;
+                if (spec.Id != feature.Id) throw Error("入口来源不符。");
+                if (spec.QuickEntry) EntryTarget = EntryTarget == null ? feature : throw Error("快捷入口冲突。");
+                if (!spec.LocalCreate && !spec.PairedCreate) continue;
+                var name = feature.Id + "_create";
+                if (feature.Kind != "interval" || !capabilities.TryGetValue(name, out var cap) || cap.Risk != 1 ||
+                    feature.Fields == null || !feature.Fields.Keys.ToHashSet().SetEquals(
+                        feature.Actions.Single(a => a.Op == "create").Parameters.Select(k => k.TrimEnd('?'))))
+                    throw Error("新建入口契约无效。");
+                if (spec.LocalCreate) LocalCreate = LocalCreate == null ? name : throw Error("规则入口冲突。");
+                if (spec.PairedCreate)
+                {
+                    PairedCreate = PairedCreate == null ? name : throw Error("配对入口冲突。");
+                    PairedNoun = spec.Noun ?? feature.Label;
+                }
+            }
             foreach (var item in History)
             {
                 if (item.State == "pending") Save(item, "expired");
@@ -118,7 +135,7 @@ public sealed partial class Workspace : IDisposable, IAsyncDisposable
             });
             var tool = new ToolContract(name, action.Description, schema, null, risk == 0);
             tool.Check();
-            capabilities.Add(name, new(feature.Id, action.Op, version, tool, risk,
+            capabilities.Add(name, new(feature.Id, action.Op, slots[feature.Id].Generation, tool, risk,
                 store.Get<Access>("access", version + name) ?? new()));
         }
     }
@@ -130,7 +147,7 @@ public sealed partial class Workspace : IDisposable, IAsyncDisposable
             var cap = capabilities[name];
             if (access.Automatic && cap.Risk != 1) throw Error("仅低风险新增可免确认。");
             store.Transaction(() => {
-                store.Put("access", cap.Version + name, access);
+                store.Put("access", slots[cap.Source].Original.Contract + name, access);
                 Expire(c => c.Tool == name);
             });
             capabilities[name] = cap with { Access = access };
@@ -144,25 +161,69 @@ public sealed partial class Workspace : IDisposable, IAsyncDisposable
 
     internal CallToolResult Invoke(Route route, CallToolRequestParams request, string caller, CancellationToken ct)
     {
-        lock (gate)
+        var slot = slots[route.Source];
+        var args = JsonSerializer.SerializeToElement(request.Arguments);
+        Capability Authorized()
         {
+            ObjectDisposedException.ThrowIf(disposed, this);
             ct.ThrowIfCancellationRequested();
-            var args = JsonSerializer.SerializeToElement(request.Arguments);
-            var cap = capabilities[request.Name];
-            if (!cap.Access.Enabled || cap.Version != route.Version || cap.Source != route.Source ||
-                caller.StartsWith("模型") && !cap.Access.Model) throw new UnauthorizedAccessException("工具未授权。");
-            var change = new Change(Id(), cap.Source, cap.Tool.Name, cap.Version, caller, DateTimeOffset.UtcNow, "pending", "");
-            var result = features[cap.Source].Kind == "interval"
-                ? Records(change, cap.Op, args) : Files(change, cap.Op, args, ct);
-            if (result is Plan plan)
-            {
-                ct.ThrowIfCancellationRequested();
-                Prepare(plan);
-                result = cap.Access.Automatic && caller == "界面" ? Apply(plan.Summary.Id, ct) : plan.Summary;
-            }
-            var data = JsonSerializer.SerializeToElement(new { result }, Display);
-            return new CallToolResult { StructuredContent = data, Content = [new TextContentBlock { Text = data.GetRawText() }] };
+            var current = capabilities[request.Name];
+            if (!current.Access.Enabled || current.Version != route.Version || current.Source != route.Source ||
+                caller.StartsWith("模型") && !current.Access.Model) throw new UnauthorizedAccessException("工具未授权或已更新。");
+            return current;
         }
+
+        object result;
+        lock (slot)
+        {
+            Capability cap;
+            List<Row>? records;
+            lock (gate)
+            {
+                cap = Authorized();
+                records = features[cap.Source].Kind == "interval" ? store.All<Row>(cap.Source) : null;
+            }
+            if (slot.Process?.Pid == null)
+            {
+                PolicyProcess? failed;
+                lock (gate) failed = Interlocked.Exchange(ref slot.Process, null);
+                failed?.Dispose();
+                var worker = PolicyProcess.Start(distributionRoot, features[cap.Source], slot.Path, slot.Current.Sha256, ct);
+                lock (gate) slot.Process = worker;
+            }
+            var change = new Change(Id(), cap.Source, cap.Tool.Name, slot.Original.Contract, caller, DateTimeOffset.UtcNow, "pending", "");
+            CancellationToken rootToken = default;
+            if (records != null)
+                result = Records(slot.Process, change, cap, args, records, ct);
+            else
+            {
+                lock (gate)
+                {
+                    Authorized();
+                    rootToken = rootChange.Token;
+                    reading.EnterReadLock();
+                }
+                try
+                {
+                    using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, rootToken);
+                    result = Files(slot.Process, change, cap.Op, args, linked.Token);
+                }
+                finally { reading.ExitReadLock(); }
+            }
+            lock (gate)
+            {
+                rootToken.ThrowIfCancellationRequested();
+                if (Authorized() != cap) throw Error("授权已变更。");
+                if (result is Plan plan)
+                {
+                    if (cap.Risk == 0) throw Error("只读操作不能提交提案。");
+                    Prepare(plan);
+                    result = cap.Access.Automatic && caller == "界面" ? Apply(plan.Summary.Id, ct) : plan.Summary;
+                }
+            }
+        }
+        var data = JsonSerializer.SerializeToElement(new { result }, Display);
+        return new CallToolResult { StructuredContent = data, Content = [new TextContentBlock { Text = data.GetRawText() }] };
     }
 
     static string Text(JsonElement args, string key) => args.TryGetProperty(key, out var value) ? value.GetString()!.Trim() : "";
@@ -185,9 +246,9 @@ public sealed partial class Workspace : IDisposable, IAsyncDisposable
     Change Pending(string id)
     {
         var item = Current(id);
-        if (item.State != "pending") throw Error("操作已处理或已失效。");
+        if (item.State != "pending") throw Error("操作已处理或已失效，请重新生成预览。");
         if (DateTimeOffset.UtcNow - item.At > TimeSpan.FromMinutes(5) ||
-            !capabilities.TryGetValue(item.Tool, out var cap) || !cap.Access.Enabled || cap.Version != item.Version)
+            !capabilities.TryGetValue(item.Tool, out var cap) || !cap.Access.Enabled || slots[cap.Source].Original.Contract != item.Version)
         {
             Save(item, "expired");
             throw Error("确认已过期或授权已变化。");
@@ -202,7 +263,7 @@ public sealed partial class Workspace : IDisposable, IAsyncDisposable
             var old = Current(id);
             var plan = Snapshot(id);
             if (old.State != "done" || old.InverseOf != null || !capabilities.TryGetValue(old.Tool, out var cap) ||
-                !cap.Access.Enabled || old.Version != cap.Version) throw Error("无法撤销该版本的操作。");
+                !cap.Access.Enabled || old.Version != slots[cap.Source].Original.Contract) throw Error("无法撤销该版本的操作。");
             var item = old with { Id = Id(), At = DateTimeOffset.UtcNow, State = "pending", Caller = "界面",
                 Detail = "撤销以下操作，恢复原状\n" + old.Detail, InverseOf = id };
             var reverse = new Plan(item, plan.Root, plan.After,

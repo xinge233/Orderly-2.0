@@ -72,6 +72,15 @@ try {
         @{click='#appearance';expect=@{'#select-schedule'=1};value='schedule-alternate';checkValue='#select-schedule'}
         @{click='#reset-theme';expect=@{'.layout.contrast'=0}}
     )
+    # P5.3: a third, non-legacy variant is listed dynamically and can be chosen manually.
+    Start-Scenario 'month' @(
+        @{click='#appearance';expect=@{'#select-schedule'=1}}
+        @{input='#select-schedule';value='schedule-month';expect=@{'[role=alert]'=0}}
+        @{click='#schedule';expect=@{'[data-variant=month]'=1;'.month-board'=1;'.month-cell'=42;'[role=alert]'=0};capture='month'}
+        @{click='#new-event';expect=@{'#event-title'=1;'.month-editor'=1}}
+        @{click='#close-form';expect=@{'#event-title'=0}}
+        @{click='#appearance';expect=@{'#select-schedule'=1};checkValue='#select-schedule';value='schedule-month'}
+    )
     $matrix=@(@{click='#appearance';expect=@{'#select-files'=1}})
     foreach ($global in 'night','harbor') {
         $matrix+=@{click="#use-$global";expect=@{".current #use-$global"=1}}
@@ -96,5 +105,5 @@ try {
         @{expect=@{'#review'=1}}
         @{click='#appearance';expect=@{'#install-theme:disabled'=1;'#use-user-pine'=0}}
     ) -Safe
-    Write-Host "PASS switching $Rounds times, preserved draft, focus, file selection, persistent override, safe mode and scale"
+    Write-Host "PASS switching $Rounds times, preserved draft, focus, file selection, third view manual selection, persistent override, safe mode and scale"
 } finally { Pop-Location }

@@ -43,11 +43,19 @@ sealed partial class Workbench
     }
     void EntryNavigate(string page)
     {
-        if (closing) return;
+        if (closing || !EntryIsAllowedPage(page)) return;
+        PrepareEntryRestore();
+        releaseAfter = null;
+        if (released)
+        {
+            wakePage = page;
+            ResumeView();
+        }
+        else if (wakePage != null) wakePage = page;
         Show();
         if (WindowState==WindowState.Minimized) WindowState=WindowState.Normal;
         Activate();
-        if (page is "home" or "schedule" or "assistant") Send(new { navigate=page });
+        if (wakePage == null) Send(new { navigate=page });
     }
 
     async Task SetOption(string key,bool enable)
@@ -80,7 +88,7 @@ sealed partial class Workbench
 
     object SystemState(string? message=null) => new {
         settings.Offline,settings.Floating,settings.Resident,build,message,
-        canUpdate=File.Exists(Manager), paired=export?.Name=="schedule_create" ? export.State : null
+        canUpdate=File.Exists(Manager), paired=export?.IsWrite==true ? export.State : null
     };
 
     string Report()

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import { House, Palette, PanelLeft, Moon, Sun, Layers, ChevronDown } from '@lucide/vue'
-import { initialize, release, generation, skin, layout, dark, reduce, profiles, pending,
+import { canReleaseViews, initialize, release, generation, skin, layout, dark, reduce, profiles, pending,
   variables, warning, options, safe, other, slots, switchTo, setPreset, controllers, floating } from './appearance/manager'
-import { requestAction, pulse, dirty } from './appearance/slots'
+import { assistantDraft, requestAction, pulse, dirty } from './appearance/slots'
 import Home from './appearance/Home.vue'
 import Settings from './appearance/Settings.vue'
 import {previewFeatures} from './appearance/preview'
@@ -15,7 +15,7 @@ import { Clock3, FolderOpen, Sparkles, ShieldCheck, ArchiveRestore, PackageOpen 
 import Management from "./Management.vue"
 import { Wrench, Cable, PanelsTopLeft, Blocks, History, ChevronRight, RefreshCw, Monitor, RotateCw,
   ArrowLeftRight, Power, ShieldAlert, X, Check, CircleAlert, ArrowUpRight } from '@lucide/vue'
-import { send, ready, preview, manage, onDesktopEvent } from './api/bridge'
+import { requestsIdle, send, ready, preview, manage, onDesktopEvent } from './api/bridge'
 import type { Active, Definition, Operation } from '../../contracts/internal/desktop'
 import type { JsonValue, ModuleContext, MountedView, ModuleView } from '../../contracts/public/view'
 
@@ -189,8 +189,19 @@ watch(page,async(current,old)=>{
   if(target?.isConnected)target.focus({preventScroll:true})
   document.getElementById(current)?.scrollIntoView({block:'nearest',inline:'nearest'})
 })
+// Only a reproducible landing page may be discarded. A retained chat or any
+// controller that cannot attest to its state keeps the entire WebView alive.
+let visitedAssistant=false
+watch(page,p=>{if(p==='assistant')visitedAssistant=true})
+function recoverable(){
+  return page.value==='home' && !expanded.value && !visitedAssistant && assistantDraft.value==='' &&
+    !busy.value && !error.value && !warning.value && requestsIdle() && canReleaseViews() &&
+    !document.querySelector('[aria-busy=true],dialog[open],[role=dialog]') &&
+    (viewport.value?.scrollTop??0)===0
+}
 onMounted(()=>{
   if(!preview){
+    Object.assign(window,{orderlyCanRelease:recoverable})
     onDesktopEvent(e=>{
       if(e.navigate)go(e.navigate)
       if(e.changed){dirty.value++;window.dispatchEvent(new Event("external-write"))}

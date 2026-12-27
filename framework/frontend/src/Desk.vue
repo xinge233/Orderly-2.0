@@ -15,6 +15,7 @@ interface Access {enabled:boolean;model:boolean;automatic:boolean}
 interface Tool {name:string;source:string;risk:number;description:string;access:Access}
 interface State {
   root:string|null; configured:boolean; model:string; history:Change[]; tools:Tool[]
+  backends?:{id:string;version:string;publisher:string;sha256:string;builtin:boolean;warning?:string}[]
   packages:{id:string;kind:string;version:string;publisher:string;hash:string;generation?:string;text?:string}[]
 }
 const emit=defineEmits<{navigate:[page:string]}>()
@@ -49,6 +50,9 @@ async function perform(action:string,fields:Record<string,unknown>={}){
   busy.value=true;error.value='';notice.value=''
   try {
     const data=await request<Change & {text?:string;result?:unknown;isError?:boolean}>(action,fields)
+    if(action==='replaceBackend'||action==='resetBackend'){
+      notice.value='后端已更新，草稿已保留。旧预览已失效，请重新生成并检查工具权限。'
+    }
     if(action==='ask'){
       if(data.isError) throw new Error('模型调用未通过本地校验，请检查参数和权限。')
       reply.value=data.text ?? JSON.stringify(data.result,null,2)
@@ -150,6 +154,14 @@ onBeforeUnmount(()=>{window.removeEventListener('external-write',externalRefresh
     <template v-if="page==='packages'">
       <div class="row"><h1>扩展安装</h1><div class="spacer"></div><button id="installer" class="primary" @click="perform('install')">从本机安装</button></div>
       <p>选择 .orderly 包。仅信任的原生模块可使用当前用户权限，重启后需手动启用。</p>
+      <article v-for="b in state.backends" :key="b.id" style="overflow-wrap:anywhere">
+        <div class="row"><b>{{b.id}} · {{b.version}}</b><span class="tag">{{b.builtin?'随附后端':'本机后端'}}</span>
+          <div class="spacer"></div>
+          <button class="border" :disabled="busy" @click="perform('replaceBackend',{source:b.id})">导入可信后端</button>
+          <button v-if="!b.builtin" class="link" :disabled="busy" @click="perform('resetBackend',{source:b.id})">恢复随附版本</button>
+        </div>
+        <p>{{b.publisher}} · SHA-256 {{b.sha256}}</p><p v-if="b.warning">{{b.warning}}</p>
+      </article>
       <div class="empty" v-if="!state.packages.length">暂无第三方扩展</div>
       <article v-for="p in state.packages" :key="p.id">
         <div class="row"><b>{{p.id}} v{{p.version}}</b>{{p.publisher}} · {{p.kind==='card'?'纯文本':'本机程序'}}<div class="spacer"></div>

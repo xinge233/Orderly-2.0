@@ -1,13 +1,19 @@
 <script setup lang="ts">
-import {computed,onMounted,onActivated,onErrorCaptured,ref,watch} from 'vue'
+import {computed,onMounted,onActivated,onUnmounted,onErrorCaptured,ref,watch} from 'vue'
 import type { ResourceContext } from '../../../contracts/public/resource'
-import {active,controllers,resolved,profiles,dark,recoverView,warning,generation} from './manager'
+import {active,controllers,resolved,profiles,dark,recoverView,warning,generation,trackView} from './manager'
 import {intent,reveal} from './slots'
-import {accent} from './resolve'
+import {accent,canReleaseModel} from './resolve'
 
 const {id,context}=defineProps<{id:string;context:ResourceContext}>()
 const controller=controllers.value[id]
 const model=controller.bindings(context)
+// A kept-alive view keeps its guard until it really unmounts. Controllers may
+// supply a precise check; otherwise only recognized idle models can release.
+const untrack=trackView(typeof controller.canRelease==='function'
+  ?()=>controller.canRelease!(model)===true
+  :()=>canReleaseModel(model))
+onUnmounted(untrack)
 const chosen=computed(()=>resolved.value[id].theme)
 const failed=ref(false)
 const style=computed(()=>({

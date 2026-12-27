@@ -9,5 +9,6 @@
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <Compile Include="../../framework/desktop/DesktopEntry.cs" Link="DesktopEntry.cs" />
+    <Compile Include="../../framework/desktop/entry/*.cs" Link="entry/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

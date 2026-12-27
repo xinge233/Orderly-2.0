@@ -1,5 +1,6 @@
 export type Layout='side'|'top'
-export type View='default'|'alternate'
+/** Legacy built-in view names; a module may also declare any lowercase variant id. */
+export type View='default'|'alternate'|(string & {})
 export type Slot='banner'|'home'|'toolbar'|'assistant'|'floating'
 export interface ThemePack {
   id:string; title:string; version:string; api:number; base:string; target?:string

@@ -4,7 +4,7 @@ $Target = [IO.Path]::GetFullPath($Target)
 if ($Payload) { $Payload = [IO.Path]::GetFullPath($Payload) }
 $compiler = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
 $options = @('/nologo','/optimize+','/platform:x64','/codepage:65001','/r:System.IO.Compression.dll',
-    '/r:System.Windows.Forms.dll','/r:Microsoft.CSharp.dll',"/out:$Target")
+    '/r:System.Web.Extensions.dll','/r:System.Windows.Forms.dll','/r:Microsoft.CSharp.dll',"/out:$Target")
 if ($Fixture) {
     $options += '/define:FIXTURE'
     $main = "$PSScriptRoot\..\..\tests\delivery\Fixture.cs"

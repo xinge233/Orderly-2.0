@@ -50,7 +50,7 @@ main/
 
 ## P2.5 和 P3 新增入口
 
-- [公共策略接口](../../framework/contracts/public/resources/Policy.cs)连接 modules 下各自的 backend/logic 与宿主执行器。内置日程和文件管理通过同一进程内的可信程序集提供业务策略。外部工具仍通过 MCP 进程或网络接入。
+- [公共策略接口](../../framework/contracts/public/resources/Policy.cs)连接 modules 下各自的 backend/logic 与宿主执行器。内置日程和文件管理分别通过[独立 MCP 执行器](../../framework/worker/Program.cs)提供可信策略，支持[手动热替换](../plugins/backends.md)。外部工具仍通过 MCP 进程或网络接入。
 - [主题存储](../../framework/backend/appearance/ThemeStore.cs)验证包与保存偏好。[外观管理](../../framework/frontend/src/appearance/manager.ts)组织切换，[解析规则](../../framework/frontend/src/appearance/resolve.ts)选择每个模块的视图。
 - [全局主题](../../themes/global/index.ts)绑定布局与场景。默认模块视图在 modules 下的 themes/default。额外视图在 themes/modules 下。详见[开发指南](../plugins/themes.md)。
 

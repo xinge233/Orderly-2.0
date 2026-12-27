@@ -22,6 +22,8 @@ try {
     pnpm run build --outDir "$out\ui"
     pnpm exec vite build --config vite.config.ts --mode runtime --outDir "$out/ui"
     if (!$FrameworkOnly) {
+        dotnet restore framework/worker --locked-mode
+        dotnet publish framework/worker -c Release --no-restore -o "$out/workers"
         $module = Get-Content modules/calendar/module.json -Raw | ConvertFrom-Json
         if ($module.id -cne 'calendar' -or ($module.editions -join ',') -ne '1.0,2.0') {
             throw 'Unexpected sample package'
@@ -32,6 +34,9 @@ try {
             dotnet restore "modules/$feature/backend/logic" --locked-mode
             dotnet publish "modules/$feature/backend/logic" -c Release --no-restore -o "$root/.dev/build/logic-$run/$policy"
             Copy-Item "$root/.dev/build/logic-$run/$policy/$policy.dll" "$out/features"
+            if (Test-Path "modules/$feature/roles.json") {
+                Copy-Item "modules/$feature/roles.json" "$out/features/$policy.roles"
+            }
             Copy-Item "modules/$feature/actions.json" "$out/features/$feature.json"
         }
         Copy-Item modules/calendar/module.json "$out/builtin.json"
@@ -72,8 +77,7 @@ try {
         if (!$FrameworkOnly) {
             dotnet restore tests/integration --locked-mode
             dotnet run --no-restore -c Release --project tests/integration -- $out
-            dotnet restore tests/workspace --locked-mode
-            dotnet run --no-restore -c Release --project tests/workspace -- $out
+            & "$root/tests/workspace/Test.ps1" -App $out
             dotnet restore tests/mcp --locked-mode
             dotnet run --no-restore -c Release --project tests/mcp -- $out $Rounds
         }

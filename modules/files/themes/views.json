@@ -1,0 +1,15 @@
+{
+  "views": [
+    {
+      "variant": "default",
+      "title": "详细列表",
+      "entry": "themes/default/Explorer.vue"
+    },
+    {
+      "variant": "alternate",
+      "title": "文件画廊",
+      "entry": "../../themes/modules/files/gallery/Gallery.vue",
+      "match": "night"
+    }
+  ]
+}

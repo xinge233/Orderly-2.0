@@ -15,6 +15,7 @@ sealed partial class Workbench
         var info = new { startupMs = Math.Round(elapsed), pid = Environment.ProcessId,
             Current = runtime?.Current, webview = web.Environment.BrowserVersionString, browser = web.BrowserProcessId };
         File.AppendAllText(Path.Combine(output, "startup.jsonl"), JsonSerializer.Serialize(info) + Environment.NewLine);
+        if (idle && Environment.GetEnvironmentVariable("ORDERLY_TRAY_TEST") == "1") { await TestReleaseAsync(); return; }
         if (idle)
         {
             await Task.Delay(TimeSpan.FromMinutes(7));

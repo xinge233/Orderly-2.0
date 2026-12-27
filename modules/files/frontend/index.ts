@@ -1,6 +1,7 @@
 import { onMounted, ref } from 'vue'
 import type { ResourceContext } from '../../../framework/contracts/public/resource'
 import type { Entry, ExplorerBindings } from '../contracts/explorer'
+import viewCatalog from '../themes/views.json'
 
 export function bindings(context:ResourceContext):ExplorerBindings {
   const path=ref(''), mode=ref('list'), query=ref(''), ext=ref(''), min=ref<number>(), max=ref<number>()
@@ -49,7 +50,7 @@ export function bindings(context:ResourceContext):ExplorerBindings {
 
 export const manifest = {
   id:'files',version:'2.0',viewApi:1,tools:[1,1],operations:['list','search','info','copy','move','rename','batch','duplicates','recycle','mkdir'],
-  summary:'工作目录',action:'浏览文件',defaultTitle:'详细列表',alternateTitle:'文件画廊',event:'reveal', adaptTo:'night'
+  summary:'工作目录',action:'浏览文件',defaultTitle:'详细列表',event:'reveal', views:viewCatalog.views
 }
 export async function summary(context:ResourceContext){
   if(!context.root) return {count:0,empty:'选择工作目录后显示文件',lines:[]}
