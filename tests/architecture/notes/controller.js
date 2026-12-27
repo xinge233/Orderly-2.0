@@ -5,6 +5,7 @@ export const manifest = {
 export const bindings = () => ({ text:'便笺详情' })
 export const canRelease = () => true
 export async function summary(context) {
-  const rows=await context.call('list')
+  // Simulate a slow first response so the loading and loaded states are distinct.
+  const [rows]=await Promise.all([context.call('list'),new Promise(resolve=>setTimeout(resolve,1200))])
   return { count:rows.length, lines:[], empty:'测试便笺列表已读取' }
 }

@@ -1,5 +1,5 @@
 [
-  {"expect":{"[data-summary]":3,"#notes":1,"[data-summary=notes] p":1},"contains":{"[data-summary=notes] p":"测试便笺列表已读取"}},
+  {"expect":{"[data-summary]":3,"#notes":1,"[data-summary=notes] p":1,"[data-summary=notes] .tag":1},"contains":{"[data-summary=notes] .tag":"0","[data-summary=notes] p":"测试便笺列表已读取"}},
   {"click":"#notes","expect":{"#notes-text":1,"[data-module=notes][data-variant=default]":1,"[role=alert]":0}},
   {"click":"#access","expect":{".policy":18},"contains":{".scroll":"notes_list"}}
 ]
